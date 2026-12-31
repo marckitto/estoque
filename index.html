@@ -1,0 +1,2772 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Estoque Central</title>
+<meta name="claude:search" content="Controle de estoque para quem vende em mais de um site. Mostra o saldo de cada produto, a quantidade em cada anúncio do Mercado Livre e da Shopee, entradas, saídas, contagem, kits e lista de compras. Esta versão traz produtos e vendas de exemplo e um botão para simular vendas.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171e24" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone-192.png">
+<style>
+/* Estoque Central. Base visual "Console de Campo": cor só existe para dizer um estado;
+   o que o sistema conta ou classifica é monoespaçado; o que a pessoa escreve é sem serifa. */
+:root {
+  color-scheme: light dark;
+  --sup-0: light-dark(#e9ecee, #10151a); --sup-1: light-dark(#ffffff, #171e24); --sup-2: light-dark(#f2f5f6, #1e262d); --sup-3: light-dark(#e1e7ea, #283239);
+  --tinta-1: light-dark(#13191c, #e6edf1); --tinta-2: light-dark(#46545a, #a7b6bf); --tinta-3: light-dark(#66757c, #8497a1);
+  --linha: light-dark(#d2dade, #2a343c); --linha-2: light-dark(#a4b1b8, #465661);
+  --verde: light-dark(#0e6b54, #3fbf9c); --verde-f: light-dark(#dcefe9, #0e2c25);
+  --ocre: light-dark(#8f5500, #e3a24a); --ocre-f: light-dark(#f7ebd8, #2e2210);
+  --rubro: light-dark(#a32e1f, #f0836f); --rubro-f: light-dark(#f9e3df, #331512);
+  --cobalto: light-dark(#1f4e8c, #7fb2e8); --cobalto-f: light-dark(#e2ebf7, #12212f);
+  --sobre-verde: light-dark(#ffffff, #08201a);
+  --serie-1: light-dark(#13191c, #e6edf1); --serie-2: light-dark(#8b9aa2, #6f828d); --serie-3: light-dark(#cdd6da, #37444d);
+  --f-texto: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --f-dado: ui-monospace, SFMono-Regular, "Cascadia Mono", "Roboto Mono", "DejaVu Sans Mono", Consolas, monospace;
+  --t-0: .8125rem; --t-1: .875rem; --t-2: 1rem; --t-3: 1.125rem; --t-4: 1.5rem; --t-5: 2rem;
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px; --e7: 48px;
+  --r: 6px; --faixa: 3px; --toque: 44px;
+  --sombra: 0 10px 34px light-dark(rgb(19 25 28 / .2), rgb(0 0 0 / .6));
+  --barra: calc(62px + env(safe-area-inset-bottom, 0px));
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--sup-0); color: var(--tinta-1); font: var(--t-2)/1.5 var(--f-texto); overflow-x: clip; accent-color: var(--verde); -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; } ul, ol { list-style: none; } fieldset { border: 0; }
+h1 { font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2rem); line-height: 1.12; letter-spacing: -.02em; font-weight: 700; text-wrap: balance; }
+h2 { font-size: var(--t-3); line-height: 1.25; font-weight: 650; letter-spacing: -.01em; }
+h3 { font-size: var(--t-2); line-height: 1.3; font-weight: 620; }
+a { color: var(--cobalto); text-underline-offset: 2px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; } button:disabled { cursor: not-allowed; opacity: .5; }
+:focus-visible { outline: 2px solid var(--cobalto); outline-offset: 2px; border-radius: 4px; }
+svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dado { font-family: var(--f-dado); font-variant-numeric: tabular-nums; font-size: .94em; }
+.suave { color: var(--tinta-2); } .fraco { color: var(--tinta-3); font-size: var(--t-1); } .peq { font-size: var(--t-1); }
+.some { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.empilha { display: grid; gap: var(--e3); } .linha { display: flex; align-items: center; gap: var(--e2); } .linha.quebra { flex-wrap: wrap; } .espalha { justify-content: space-between; }
+[hidden] { display: none !important; }
+
+/* ---------- moldura do aplicativo */
+.topo { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--e3); min-height: 56px; padding: 6px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px)); background: var(--sup-1); border-bottom: 1px solid var(--linha); }
+.marca { display: flex; align-items: center; gap: 10px; font-weight: 680; letter-spacing: -.01em; white-space: nowrap; } .marca svg { width: 26px; height: 26px; flex: none; }
+.ligacoes { display: flex; gap: 6px; margin-left: auto; overflow: hidden; }
+.teste { display: flex; align-items: center; gap: var(--e3); padding: 8px 16px; background: var(--cobalto-f); border-bottom: 1px solid var(--linha); font-size: var(--t-1); }
+.teste p { flex: 1; line-height: 1.35; } .teste b { display: block; }
+main { padding: var(--e5) max(16px, env(safe-area-inset-right, 0px)) calc(var(--barra) + var(--e5)) max(16px, env(safe-area-inset-left, 0px)); max-width: 1240px; margin-inline: auto; }
+.abas { position: fixed; inset: auto 0 0 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--barra); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--sup-1); border-top: 1px solid var(--linha); }
+.abas button { display: grid; grid-template-rows: 30px auto; place-items: center; align-content: center; gap: 1px; border: 0; background: none; color: var(--tinta-2); font-size: .78rem; font-weight: 550; position: relative; }
+.abas button[aria-current="page"] { color: var(--tinta-1); font-weight: 680; } .abas button[aria-current="page"]::before { content: ""; position: absolute; top: -1px; inset-inline: 22%; height: 3px; background: var(--tinta-1); border-radius: 0 0 3px 3px; }
+.abas .conta { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--rubro); color: var(--sup-1); font: 700 .72rem/18px var(--f-dado); text-align: center; }
+.abas .mais svg { width: 44px; height: 30px; padding: 5px 12px; border-radius: 8px; background: var(--verde); color: var(--sobre-verde); }
+
+/* ---------- peças */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--toque); padding: 8px 16px; border: 1px solid var(--linha-2); border-radius: var(--r); background: var(--sup-1); color: var(--tinta-1); font-weight: 600; font-size: var(--t-1); line-height: 1.2; text-decoration: none; white-space: nowrap; }
+.btn:hover:not(:disabled) { background: var(--sup-3); } .btn:active:not(:disabled) { transform: translateY(1px); }
+.btn.forte { background: var(--verde); border-color: var(--verde); color: var(--sobre-verde); } .btn.forte:hover:not(:disabled) { background: color-mix(in srgb, var(--verde) 86%, var(--tinta-1)); }
+.btn.risco { color: var(--rubro); border-color: var(--rubro); background: transparent; } .btn.leve { border-color: transparent; background: transparent; color: var(--tinta-2); } .btn.cheio { width: 100%; } .btn.so { padding: 8px; width: var(--toque); }
+.btn.curto { min-height: 36px; padding: 6px 12px; }
+.painel { background: var(--sup-1); border: 1px solid var(--linha); border-radius: var(--r); overflow: clip; }
+.painel > header { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); min-height: 48px; padding: 8px 16px; border-bottom: 1px solid var(--linha); }
+.painel .corpo { padding: 16px; }
+.faixa { border-left: var(--faixa) solid var(--linha-2); } .faixa.ok { border-left-color: var(--verde); } .faixa.pendente { border-left-color: var(--ocre); } .faixa.critico { border-left-color: var(--rubro); } .faixa.info { border-left-color: var(--cobalto); }
+.sinal { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--linha); background: var(--sup-2); color: var(--tinta-2); font: 600 var(--t-0)/1.5 var(--f-dado); white-space: nowrap; }
+.sinal svg { width: 13px; height: 13px; stroke-width: 2.6; } .sinal::before { content: none; }
+.sinal.ok { color: var(--verde); background: var(--verde-f); border-color: transparent; } .sinal.pendente { color: var(--ocre); background: var(--ocre-f); border-color: transparent; } .sinal.critico { color: var(--rubro); background: var(--rubro-f); border-color: transparent; } .sinal.info { color: var(--cobalto); background: var(--cobalto-f); border-color: transparent; }
+.recado { padding: 12px 14px; border-radius: 0 var(--r) var(--r) 0; background: var(--sup-2); font-size: var(--t-1); line-height: 1.45; } .recado.pendente { background: var(--ocre-f); } .recado.critico { background: var(--rubro-f); } .recado.info { background: var(--cobalto-f); } .recado.ok { background: var(--verde-f); }
+.vazio { padding: var(--e6) var(--e4); text-align: center; display: grid; gap: var(--e3); justify-items: center; color: var(--tinta-2); } .vazio h2 { color: var(--tinta-1); } .vazio p { max-width: 44ch; }
+
+/* ---------- campos */
+.campo { display: grid; gap: 6px; align-content: start; } .campo > label, .campo > .rotulo, legend { font-size: var(--t-1); font-weight: 600; color: var(--tinta-1); padding: 0; } .campo .dica { font-size: var(--t-0); color: var(--tinta-3); line-height: 1.4; }
+.entra { width: 100%; min-height: var(--toque); padding: 9px 12px; border: 1px solid var(--linha-2); border-radius: var(--r); background: var(--sup-1); font-size: 16px; line-height: 1.4; } .entra::placeholder { color: var(--tinta-3); opacity: 1; } textarea.entra { resize: vertical; min-height: 88px; } .entra.num { font-family: var(--f-dado); }
+.entra[aria-invalid="true"] { border-color: var(--rubro); } .erro-campo { color: var(--rubro); font-size: var(--t-1); }
+.grade { display: grid; gap: var(--e4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); } .grade .toda { grid-column: 1 / -1; }
+.passo { display: inline-grid; grid-template-columns: var(--toque) minmax(52px, 72px) var(--toque); border: 1px solid var(--linha-2); border-radius: var(--r); background: var(--sup-1); overflow: hidden; } .passo button { border: 0; background: var(--sup-2); display: grid; place-items: center; min-height: var(--toque); } .passo button:hover { background: var(--sup-3); } .passo input { width: 100%; border: 0; border-inline: 1px solid var(--linha); text-align: center; font: 700 1.05rem var(--f-dado); background: none; border-radius: 0; appearance: textfield; } .passo input::-webkit-inner-spin-button { appearance: none; }
+.escolhas { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 2px 16px; } .escolhas::-webkit-scrollbar { display: none; }
+.escolhas button { flex: none; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--linha-2); background: var(--sup-1); font-size: var(--t-1); font-weight: 560; } .escolhas button b { font-family: var(--f-dado); font-weight: 600; color: var(--tinta-3); margin-left: 4px; } .escolhas button[aria-pressed="true"] { background: var(--tinta-1); border-color: var(--tinta-1); color: var(--sup-1); } .escolhas button[aria-pressed="true"] b { color: inherit; opacity: .75; }
+.trio { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--linha-2); border-radius: var(--r); overflow: hidden; background: var(--sup-1); } .trio button { border: 0; background: none; min-height: 48px; font-weight: 600; font-size: var(--t-1); } .trio button + button { border-left: 1px solid var(--linha); } .trio button[aria-pressed="true"] { background: var(--tinta-1); color: var(--sup-1); }
+.busca { position: relative; } .busca svg { position: absolute; left: 12px; top: 12px; color: var(--tinta-3); pointer-events: none; } .busca .entra { padding-left: 40px; }
+.marca-op { display: flex; gap: 10px; align-items: flex-start; font-size: var(--t-1); line-height: 1.4; cursor: pointer; } .marca-op input { width: 20px; height: 20px; margin: 0; flex: none; }
+
+/* ---------- início */
+.cabeca { display: grid; gap: 4px; margin-bottom: var(--e4); }
+.pendencias li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 12px 12px 14px; background: var(--sup-1); border: 1px solid var(--linha); border-left-width: var(--faixa); } .pendencias li + li { margin-top: -1px; } .pendencias li:first-child { border-radius: var(--r) var(--r) 0 0; } .pendencias li:last-child { border-radius: 0 0 var(--r) var(--r); } .pendencias li:only-child { border-radius: var(--r); }
+.pendencias p { font-size: var(--t-1); color: var(--tinta-2); line-height: 1.4; } .pendencias li.ok { border-left-color: var(--verde); } .pendencias li.pendente { border-left-color: var(--ocre); } .pendencias li.critico { border-left-color: var(--rubro); } .pendencias li.info { border-left-color: var(--cobalto); }
+.numeros { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--linha); border: 1px solid var(--linha); border-radius: var(--r); overflow: hidden; } .numeros > div { background: var(--sup-1); padding: 12px 14px 14px; display: grid; gap: 2px; align-content: start; } .numeros dt { font-size: var(--t-1); color: var(--tinta-2); } .numeros dd { font: 700 1.6rem/1.15 var(--f-dado); letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .numeros dd small { font: 500 .9rem var(--f-texto); letter-spacing: 0; color: var(--tinta-2); margin-left: 5px; } .numeros p { font-size: var(--t-0); color: var(--tinta-3); }
+.colunas { display: grid; gap: var(--e4); margin-top: var(--e4); }
+.barras { position: relative; } .barras svg { display: block; width: 100%; height: 150px; overflow: visible; } .barras .s1 { fill: var(--serie-1); } .barras .s2 { fill: var(--serie-2); } .barras .s3 { fill: var(--serie-3); } .barras .eixo { stroke: var(--linha); stroke-width: 1; } .barras text { font: 12px var(--f-dado); fill: var(--tinta-3); } .barras .alvo { fill: transparent; } .barras .alvo:hover, .barras .alvo.vivo { fill: color-mix(in srgb, var(--tinta-1) 7%, transparent); }
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--t-1); color: var(--tinta-2); } .legenda i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; } .legenda .s1 { background: var(--serie-1); } .legenda .s2 { background: var(--serie-2); } .legenda .s3 { background: var(--serie-3); }
+.balao { position: absolute; z-index: 5; pointer-events: none; padding: 8px 10px; background: var(--tinta-1); color: var(--sup-1); border-radius: var(--r); font-size: var(--t-0); line-height: 1.4; white-space: nowrap; transform: translate(-50%, 0); }
+.fatos li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 11px 16px; border-bottom: 1px solid var(--linha); } .fatos li:last-child { border-bottom: 0; } .fatos .oque { font-size: var(--t-1); color: var(--tinta-2); } .fatos .qtd { font: 700 1.05rem/1.4 var(--f-dado); text-align: right; } .fatos .rastro { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; font: 500 var(--t-0)/1.5 var(--f-dado); color: var(--tinta-3); } .fatos li > .btn { align-self: center; }
+.lideres li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 10px 16px; border-bottom: 1px solid var(--linha); font-size: var(--t-1); } .lideres li:last-child { border-bottom: 0; } .lideres .dado { font-weight: 650; } .lideres .trilho { grid-column: 1 / -1; height: 6px; border-radius: 0 3px 3px 0; background: var(--sup-3); } .lideres .trilho i { display: block; height: 100%; border-radius: 0 3px 3px 0; background: var(--serie-1); }
+
+/* ---------- quadro de produtos */
+.quadro { background: var(--sup-1); border: 1px solid var(--linha); border-radius: var(--r); overflow: clip; }
+.item { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; width: 100%; padding: 13px 16px 13px 14px; border: 0; border-left: var(--faixa) solid var(--linha-2); border-bottom: 1px solid var(--linha); background: none; text-align: left; align-items: center; } .item:last-child { border-bottom: 0; } .item:hover { background: var(--sup-2); } .item.ok { border-left-color: var(--verde); } .item.pendente { border-left-color: var(--ocre); } .item.critico { border-left-color: var(--rubro); }
+.item .nome { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; } .item .sku { display: block; font: 500 var(--t-0)/1.5 var(--f-dado); color: var(--tinta-3); }
+.item .casa { text-align: right; font: 700 1.75rem/1 var(--f-dado); letter-spacing: -.04em; font-variant-numeric: tabular-nums; } .item .casa small { display: block; margin-top: 4px; font: 500 var(--t-0)/1.2 var(--f-texto); letter-spacing: 0; color: var(--tinta-3); }
+.item .sites { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; } .item.arquivado { opacity: .62; }
+.titulos { display: none; }
+.mudou { animation: mudou 1.6s ease-out; border-radius: 4px; } @keyframes mudou { 0%, 35% { background: var(--cobalto-f); box-shadow: 0 0 0 5px var(--cobalto-f); } }
+
+/* ---------- folha (detalhe, formulário) */
+dialog.folha { width: 100%; max-width: 100%; max-height: 94dvh; margin: auto 0 0; padding: 0; border: 0; border-radius: 14px 14px 0 0; background: var(--sup-1); color: var(--tinta-1); box-shadow: var(--sombra); overflow: clip; } dialog.folha[open] { display: flex; flex-direction: column; } dialog.folha::backdrop { background: light-dark(rgb(19 25 28 / .45), rgb(0 0 0 / .66)); }
+.folha > header, .folha > form > header { display: flex; align-items: center; gap: var(--e2); min-height: 56px; padding: 6px 6px 6px 16px; border-bottom: 1px solid var(--linha); } .folha header h2 { flex: 1; overflow-wrap: anywhere; }
+.folha .rola { overflow-y: auto; overscroll-behavior: contain; padding: 16px; display: grid; grid-auto-rows: max-content; gap: var(--e4); align-content: start; } .folha > footer, .folha > form > footer { display: flex; gap: var(--e2); padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--linha); background: var(--sup-2); } .folha footer .btn { flex: 1; } .folha form { display: contents; }
+.grande { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--e3); } .grande .n { font: 700 3.4rem/.9 var(--f-dado); letter-spacing: -.06em; font-variant-numeric: tabular-nums; } .grande .n small { display: block; font: 500 var(--t-1)/1.3 var(--f-texto); letter-spacing: 0; color: var(--tinta-2); margin-top: 10px; }
+.acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; } .acoes .btn { flex-direction: column; gap: 5px; padding: 9px 4px; font-size: var(--t-0); }
+.ficha { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--linha); border: 1px solid var(--linha); border-radius: var(--r); overflow: hidden; } .ficha > div { background: var(--sup-1); padding: 9px 12px; } .ficha > div:last-child:nth-child(odd) { grid-column: 1 / -1; } .ficha dt { font-size: var(--t-0); color: var(--tinta-3); } .ficha dd { font-weight: 600; overflow-wrap: anywhere; } .ficha dd.dado { font-weight: 650; }
+.lojas { display: grid; gap: 8px; } .loja { border: 1px solid var(--linha); border-left-width: var(--faixa); border-radius: var(--r); padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; } .loja.ok { border-left-color: var(--verde); } .loja.pendente { border-left-color: var(--ocre); } .loja.critico { border-left-color: var(--rubro); } .loja .alto { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .loja .alto > :first-child { min-width: 0; } .loja .alto .dado { font-weight: 700; font-size: 1.15rem; white-space: nowrap; }
+.passos { counter-reset: p; display: grid; gap: var(--e4); } .passos > li { counter-increment: p; display: grid; grid-template-columns: 30px 1fr; gap: 10px; } .passos > li::before { content: counter(p); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--tinta-1); color: var(--sup-1); font: 700 var(--t-1) var(--f-dado); } .passos > li > div { display: grid; gap: 8px; padding-top: 2px; } .passos ul { display: grid; gap: 6px; padding-left: 18px; list-style: disc; font-size: var(--t-1); color: var(--tinta-2); } .passos ul b { color: var(--tinta-1); }
+.copiar { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--linha); border-radius: var(--r); background: var(--sup-2); } .copiar span { font: var(--t-0)/1.4 var(--f-dado); overflow-wrap: anywhere; } .copiar small { display: block; font: var(--t-0)/1.4 var(--f-texto); color: var(--tinta-3); }
+.fluxo { display: grid; gap: 0; } .fluxo li { position: relative; display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; padding: 10px 0; align-items: center; } .fluxo li::before { content: ""; width: 14px; height: 14px; margin-left: 6px; border-radius: 50%; border: 3px solid var(--linha-2); background: var(--sup-1); z-index: 1; } .fluxo li.feito::before { border-color: var(--verde); background: var(--verde); } .fluxo li.agora::before { border-color: var(--ocre); animation: pulsa .9s infinite alternate; } .fluxo li + li::after { content: ""; position: absolute; left: 12px; top: -50%; height: 100%; width: 2px; background: var(--linha-2); } .fluxo li.feito + li.feito::after { background: var(--verde); } .fluxo .n { font: 700 1.05rem var(--f-dado); white-space: nowrap; } @keyframes pulsa { to { opacity: .35; } }
+.toast { position: fixed; z-index: 60; inset: auto 16px calc(var(--barra) + 12px) 16px; margin-inline: auto; max-width: 460px; padding: 12px 14px; background: var(--sup-1); color: var(--tinta-1); border: 1px solid var(--linha-2); border-left: var(--faixa) solid var(--verde); border-radius: var(--r); box-shadow: var(--sombra); font-size: var(--t-1); opacity: 0; transform: translateY(10px); transition: .18s; pointer-events: none; } .toast.vivo { opacity: 1; transform: none; } .toast.critico { border-left-color: var(--rubro); } .folha .toast { inset: auto 16px 84px 16px; position: absolute; }
+.linhas-mov { display: grid; gap: 8px; } .linhas-mov li { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center; padding: 12px; background: var(--sup-1); border: 1px solid var(--linha); border-radius: var(--r); }
+.sugestoes { border: 1px solid var(--linha-2); border-radius: var(--r); background: var(--sup-1); overflow: clip; max-height: 330px; overflow-y: auto; } .sugestoes button { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; width: 100%; min-height: 52px; align-items: center; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--linha); background: none; text-align: left; } .sugestoes button:last-child { border-bottom: 0; } .sugestoes button:hover { background: var(--sup-2); }
+.fixo { position: sticky; bottom: calc(var(--barra) + 8px); z-index: 10; }
+.entrada-tela { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; } .entrada-tela > div { width: min(100%, 400px); display: grid; gap: var(--e4); } .entrada-tela .marca { font-size: var(--t-3); } .entrada-tela .marca svg { width: 40px; height: 40px; }
+.compra { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; padding: 13px 16px 13px 14px; border-bottom: 1px solid var(--linha); border-left: var(--faixa) solid var(--linha-2); } .compra:last-child { border-bottom: 0; } .compra.critico { border-left-color: var(--rubro); } .compra.pendente { border-left-color: var(--ocre); } .compra .n { font: 700 1.6rem/1 var(--f-dado); letter-spacing: -.04em; text-align: right; } .compra .n small { display: block; font: 500 var(--t-0)/1.4 var(--f-texto); letter-spacing: 0; color: var(--tinta-3); }
+
+/* ---------- telas largas */
+@media (min-width: 900px) {
+  :root { --barra: 0px; }
+  .app { display: grid; grid-template-columns: 212px minmax(0, 1fr); } .topo { grid-column: 1 / -1; } .teste { grid-column: 1 / -1; padding-inline: 24px; } .teste b { display: inline; }
+  .abas { position: sticky; top: 57px; inset-inline: auto; bottom: auto; display: flex; flex-direction: column; gap: 2px; height: calc(100dvh - 57px); padding: 16px 10px; border: 0; border-right: 1px solid var(--linha); }
+  .abas button { grid-template-rows: none; grid-template-columns: 24px 1fr auto; justify-items: start; align-items: center; gap: 10px; min-height: 42px; padding: 6px 12px; font-size: .95rem; border-radius: var(--r); } .abas button:hover { background: var(--sup-2); } .abas button[aria-current="page"] { background: var(--sup-3); } .abas button[aria-current="page"]::before { content: none; } .abas .conta { position: static; } .abas .mais svg { width: 24px; height: 24px; padding: 3px; }
+  main { padding: 28px 32px 56px; width: 100%; } .numeros { grid-template-columns: repeat(4, 1fr); } .numeros dd { font-size: 1.9rem; } .colunas { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
+  .titulos, .item { grid-template-columns: minmax(200px, 1.5fr) 80px minmax(260px, 2fr) 80px; column-gap: 28px; } .titulos { display: grid; padding: 10px 16px 10px 17px; border-bottom: 1px solid var(--linha); background: var(--sup-2); font-size: var(--t-0); font-weight: 600; color: var(--tinta-2); } .titulos :nth-child(2), .titulos :nth-child(4) { text-align: right; } .item .casa { font-size: 1.5rem; } .item .casa small { display: none; } .item .sites { grid-column: auto; } .item .giro { text-align: right; font: 600 .95rem var(--f-dado); color: var(--tinta-2); }
+  .escolhas { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; } .toast { inset: auto 24px 24px auto; }
+  dialog.folha { width: min(520px, 100vw); height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; border-radius: 0; } .duas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .limite { max-width: 760px; }
+}
+@media (max-width: 899px) { .item .giro { display: none; } }
+@media (max-width: 370px) { .marca { gap: 8px; font-size: .95rem; } .marca svg { width: 22px; height: 22px; } .ligacoes { gap: 4px; } .ligacoes .sinal { padding-inline: 7px; } .acoes { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+</style>
+</head>
+<body>
+<main style="padding:24px 16px;font:16px/1.5 system-ui,sans-serif"><h1 style="font-size:24px;margin:0 0 6px">Estoque Central</h1><p>Abrindo…</p></main>
+<script>
+(() => {
+  // fonte/motor.js
+  var Erro = class extends Error {
+    constructor(mensagem, extra = {}) {
+      super(mensagem);
+      this.name = "Erro";
+      this.publico = true;
+      Object.assign(this, extra);
+    }
+  };
+  var TIPOS = {
+    inicial: "Saldo inicial",
+    entrada: "Entrada",
+    saida: "Saída",
+    perda: "Perda ou avaria",
+    devolucao: "Devolução",
+    contagem: "Contagem",
+    venda: "Venda",
+    cancelamento: "Venda cancelada",
+    estorno: "Movimento desfeito"
+  };
+  var MANUAIS = /* @__PURE__ */ new Set(["entrada", "saida", "perda", "devolucao"]);
+  var SOMA = /* @__PURE__ */ new Set(["entrada", "devolucao"]);
+  var MAX_QTD = 1e6;
+  var normSku = (s) => String(s ?? "").trim().replace(/\s+/g, " ").toUpperCase();
+  var inteiro = (v) => (typeof v === "number" ? Number.isInteger(v) : /^-?\d+$/.test(String(v ?? "").trim())) ? Number(v) : NaN;
+  var reservaDe = (p, aj) => p.reserva ?? aj.reserva_padrao ?? 0;
+  var livre = (p, aj) => Math.max(0, p.saldo - reservaDe(p, aj));
+  function receita(p, kitItens) {
+    if (p.tipo !== "kit") return [{ produto_id: p.id, qtd: 1 }];
+    return kitItens.filter((k) => k.kit_id === p.id).map((k) => ({ produto_id: k.componente_id, qtd: k.qtd }));
+  }
+  function disponivel(p, porId, kitItens, aj) {
+    if (p.tipo !== "kit") return livre(p, aj);
+    const partes = receita(p, kitItens);
+    if (!partes.length) return 0;
+    return Math.min(...partes.map((r) => {
+      const c = porId.get(r.produto_id);
+      return c ? Math.floor(livre(c, aj) / r.qtd) : 0;
+    }));
+  }
+  var qtdDoAnuncio = (a, disp) => Math.floor(disp / (a.fator || 1));
+  var incerto = (a) => (a.mexidas || 0) > (a.acertada || 0);
+  var recebeEnvio = (a) => !!a.produto_id && !a.ignorar && a.logistica !== "full" && a.status !== "fechado" && a.status !== "revisao";
+  function criarMotor({ agora = () => Date.now() } = {}) {
+    const iso = (ms = agora()) => new Date(ms).toISOString();
+    async function produtoVivo(t, id) {
+      const p = id ? await t.acha("produtos", { id }) : null;
+      if (!p) throw new Erro("Produto não encontrado.");
+      return p;
+    }
+    async function lancar(t, { produto_id, tipo, qtd, custo_unit = null, motivo = null, conta_id = null, pedido_id = null, por = null, estorno_de = null }) {
+      if (!TIPOS[tipo]) throw new Erro("Tipo de movimento desconhecido.");
+      if (!Number.isInteger(qtd) || qtd === 0 || Math.abs(qtd) > MAX_QTD) throw new Erro("Quantidade inválida.");
+      const p = await produtoVivo(t, produto_id);
+      if (p.tipo === "kit") throw new Erro(`"${p.nome}" é um kit: quem tem saldo são os componentes.`);
+      const saldo = p.saldo + qtd;
+      await t.altera("produtos", p.id, { saldo, atualizado: iso() });
+      return t.cria("movimentos", { produto_id: p.id, tipo, qtd, saldo_depois: saldo, custo_unit, motivo, conta_id, pedido_id, por, estorno_de, em: iso() });
+    }
+    async function salvarProduto(t, d, por) {
+      const novo = !d.id;
+      const antes = novo ? null : await produtoVivo(t, d.id);
+      const nome = String(d.nome ?? antes?.nome ?? "").trim().slice(0, 200);
+      if (!nome) throw new Erro("Dê um nome ao produto.", { campo: "nome" });
+      const tipo = novo ? d.tipo === "kit" ? "kit" : "simples" : antes.tipo;
+      let sku = normSku(d.sku ?? antes?.sku).slice(0, 60);
+      if (!sku) sku = await skuLivre(t, nome);
+      const igual = (await t.lista("produtos", { sku })).find((x) => x.id !== d.id);
+      if (igual) throw new Erro(`O código ${sku} já é do produto "${igual.nome}".`, { campo: "sku" });
+      const ean = String(d.ean ?? antes?.ean ?? "").replace(/\D/g, "").slice(0, 14) || null;
+      if (ean) {
+        const outro = (await t.lista("produtos", { ean })).find((x) => x.id !== d.id && x.ativo);
+        if (outro) throw new Erro(`Esse código de barras já é do produto "${outro.nome}".`, { campo: "ean" });
+      }
+      const num = (v, vazio) => v === "" || v === null || v === void 0 ? vazio : inteiro(v);
+      const minimo = d.minimo === void 0 ? antes?.minimo ?? 0 : num(d.minimo, 0);
+      const reserva = d.reserva === void 0 ? antes?.reserva ?? null : num(d.reserva, null);
+      if (!(minimo >= 0)) throw new Erro("O estoque mínimo precisa ser um número inteiro.", { campo: "minimo" });
+      if (reserva !== null && !(reserva >= 0)) throw new Erro("A reserva precisa ser um número inteiro.", { campo: "reserva" });
+      const custo = d.custo === void 0 ? antes?.custo ?? null : dinheiro(d.custo, "custo");
+      const texto = (k, n) => d[k] === void 0 ? antes?.[k] ?? null : String(d[k] ?? "").trim().slice(0, n) || null;
+      const linha = {
+        sku,
+        nome,
+        ean,
+        tipo,
+        custo: tipo === "kit" ? null : custo,
+        minimo,
+        reserva: tipo === "kit" ? null : reserva,
+        local: texto("local", 60),
+        fornecedor: texto("fornecedor", 120),
+        obs: texto("obs", 500),
+        atualizado: iso()
+      };
+      const p = novo ? await t.cria("produtos", { ...linha, saldo: 0, ativo: true, criado: iso() }) : await t.altera("produtos", d.id, linha);
+      if (tipo === "kit" && (novo || d.itens)) await gravarReceita(t, p.id, d.itens || []);
+      if (novo && tipo === "simples" && d.saldo_inicial !== void 0 && d.saldo_inicial !== "" && d.saldo_inicial !== null) {
+        const q = inteiro(d.saldo_inicial);
+        if (!(q >= 0) || q > MAX_QTD) throw new Erro("O saldo inicial precisa ser um número inteiro.", { campo: "saldo_inicial" });
+        if (q) await lancar(t, { produto_id: p.id, tipo: "inicial", qtd: q, custo_unit: custo, por });
+      }
+      return t.acha("produtos", { id: p.id });
+    }
+    async function gravarReceita(t, kitId, itens) {
+      const soma = /* @__PURE__ */ new Map();
+      for (const i of itens) {
+        const q = inteiro(i.qtd);
+        if (!(q > 0) || q > 1e4) throw new Erro("A quantidade de cada item do kit precisa ser 1 ou mais.");
+        const c = await produtoVivo(t, i.componente_id);
+        if (c.tipo === "kit") throw new Erro(`"${c.nome}" já é um kit. Monte com os produtos avulsos.`);
+        soma.set(c.id, (soma.get(c.id) || 0) + q);
+      }
+      if (!soma.size) throw new Erro("Escolha pelo menos um item para o kit.");
+      await t.apaga("kit_itens", { kit_id: kitId });
+      for (const [componente_id, qtd] of soma) await t.cria("kit_itens", { kit_id: kitId, componente_id, qtd });
+    }
+    async function skuLivre(t, nome) {
+      const base = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2 || /\d/.test(w)).slice(0, 3).map((w) => w.slice(0, 4)).join("-") || "ITEM";
+      for (let n = 1; n < 1e3; n++) {
+        const s = n === 1 ? base : `${base}-${n}`;
+        if (!await t.acha("produtos", { sku: s })) return s;
+      }
+      throw new Erro("Não consegui criar um código. Digite um.");
+    }
+    async function arquivarProduto(t, id, ativo) {
+      const p = await produtoVivo(t, id);
+      if (!ativo) {
+        const kits = await t.lista("kit_itens", { componente_id: id });
+        for (const k of kits) {
+          const kit = await t.acha("produtos", { id: k.kit_id });
+          if (kit?.ativo) throw new Erro(`Este produto faz parte do kit "${kit.nome}". Arquive o kit antes.`);
+        }
+        const usado = (await t.lista("anuncios", { produto_id: id })).filter((a) => a.status !== "fechado");
+        if (usado.length) throw new Erro(`Este produto ainda está ligado a ${usado.length === 1 ? "1 anúncio" : usado.length + " anúncios"}. Solte antes de arquivar.`);
+      }
+      return t.altera("produtos", p.id, { ativo: !!ativo, atualizado: iso() });
+    }
+    async function movimentar(t, { tipo, itens, motivo }, por) {
+      if (!MANUAIS.has(tipo)) throw new Erro("Escolha entrada ou saída.");
+      if (!Array.isArray(itens) || !itens.length) throw new Erro("Escolha pelo menos um produto.");
+      if (itens.length > 300) throw new Erro("São muitos itens de uma vez. Divida em partes de até 300.");
+      const feitos = [], sinal2 = SOMA.has(tipo) ? 1 : -1, texto = String(motivo ?? "").trim().slice(0, 200) || null;
+      const kitItens = await t.lista("kit_itens", {});
+      for (const i of itens) {
+        const q = inteiro(i.qtd);
+        if (!(q > 0) || q > MAX_QTD) throw new Erro("Cada quantidade precisa ser 1 ou mais.");
+        const p = await produtoVivo(t, i.produto_id);
+        const custo = tipo === "entrada" && p.tipo !== "kit" ? dinheiro(i.custo, "custo") : null;
+        for (const r of receita(p, kitItens)) {
+          if (sinal2 < 0) {
+            const c = await produtoVivo(t, r.produto_id);
+            if (c.saldo < q * r.qtd) throw new Erro(`Só há ${c.saldo} de "${c.nome}". Se a prateleira mostra outro número, faça uma contagem.`);
+          }
+          const nota = p.tipo === "kit" ? [texto, `kit ${p.sku}`].filter(Boolean).join(" · ") : texto;
+          feitos.push(await lancar(t, { produto_id: r.produto_id, tipo, qtd: sinal2 * q * r.qtd, custo_unit: custo, motivo: nota, por }));
+        }
+        if (custo !== null) await t.altera("produtos", p.id, { custo: await custoMedio(t, p, q, custo) });
+      }
+      return feitos;
+    }
+    async function custoMedio(t, antes, qtd, custo) {
+      if (antes.custo === null || antes.custo === void 0 || antes.saldo <= 0) return custo;
+      return Math.round((antes.custo * antes.saldo + custo * qtd) / (antes.saldo + qtd) * 100) / 100;
+    }
+    async function aguardandoEnvio(t, produtoId) {
+      let n = 0;
+      for (const p of await t.lista("pedidos", { em_casa: true })) n += p.aplicado?.[produtoId] || 0;
+      return n;
+    }
+    async function contar(t, { produto_id, contado, descontar = true }, por) {
+      const p = await produtoVivo(t, produto_id), c = inteiro(contado);
+      if (!(c >= 0) || c > MAX_QTD) throw new Erro("Digite quantas unidades você contou.");
+      const separadas = descontar ? await aguardandoEnvio(t, p.id) : 0;
+      const certo = c - separadas, dif = certo - p.saldo;
+      if (!dif) return { igual: true, saldo: p.saldo, separadas };
+      const motivo = separadas ? `contou ${c}, menos ${separadas} já ${separadas === 1 ? "vendida" : "vendidas"} e não ${separadas === 1 ? "enviada" : "enviadas"}` : `contou ${c}`;
+      await lancar(t, { produto_id: p.id, tipo: "contagem", qtd: dif, motivo, por });
+      return { igual: false, saldo: certo, dif, separadas };
+    }
+    async function estornar(t, movimentoId, por) {
+      const m = await t.acha("movimentos", { id: Number(movimentoId) });
+      if (!m) throw new Erro("Movimento não encontrado.");
+      if (m.pedido_id || !["entrada", "saida", "perda", "devolucao", "contagem", "inicial"].includes(m.tipo)) throw new Erro("Só dá para desfazer o que foi lançado à mão.");
+      if (await t.acha("movimentos", { estorno_de: m.id })) throw new Erro("Esse movimento já foi desfeito.");
+      if (m.tipo === "entrada" && m.custo_unit !== null && m.custo_unit !== void 0) {
+        const p = await produtoVivo(t, m.produto_id), resto = p.saldo - m.qtd, c = resto > 0 && p.custo !== null ? (p.custo * p.saldo - m.custo_unit * m.qtd) / resto : 0;
+        if (c > 0) await t.altera("produtos", p.id, { custo: Math.round(c * 100) / 100 });
+      }
+      return lancar(t, { produto_id: m.produto_id, tipo: "estorno", qtd: -m.qtd, motivo: `desfaz ${TIPOS[m.tipo].toLowerCase()} de ${m.qtd > 0 ? "+" : ""}${m.qtd}`, por, estorno_de: m.id });
+    }
+    async function aplicarPedido(t, conta, ped) {
+      let atual = await t.acha("pedidos", { conta_id: conta.id, ext_id: ped.ext_id });
+      if (!atual && conta.desde && Date.parse(ped.data) < Date.parse(conta.desde)) return { ignorado: true, produtos: [] };
+      if (atual && ped.versao && atual.versao && ped.versao < atual.versao) return { atrasado: true, produtos: [] };
+      if (!atual && ped.cancelado) {
+        for (const i of ped.itens) await marcarMexido(t, conta.id, i.ext_id, i.var_id || "", 0);
+        return { ignorado: true, produtos: await produtosDos(t, conta.id, ped.itens) };
+      }
+      const antigos = new Map((atual?.itens || []).map((i) => [i.ext_id + "/" + i.var_id, i]));
+      const kitItens = await t.lista("kit_itens", {}), itens = [];
+      for (const i of ped.itens) {
+        const chave = i.ext_id + "/" + (i.var_id || ""), velho = antigos.get(chave);
+        const item = {
+          ext_id: i.ext_id,
+          var_id: i.var_id || "",
+          sku: i.sku || velho?.sku || null,
+          titulo: String(i.titulo || velho?.titulo || "").slice(0, 200),
+          qtd: i.qtd,
+          produto_id: velho?.produto_id || null,
+          consumo: velho?.consumo || null
+        };
+        if (!item.consumo) {
+          const a = await t.acha("anuncios", { conta_id: conta.id, ext_id: item.ext_id, var_id: item.var_id });
+          const p = a?.produto_id ? await t.acha("produtos", { id: a.produto_id }) : null;
+          if (p) {
+            item.produto_id = p.id;
+            item.consumo = Object.fromEntries(receita(p, kitItens).map((r) => [r.produto_id, r.qtd * (a.fator || 1)]));
+            if (!Object.keys(item.consumo).length) item.consumo = null;
+          } else if (a?.ignorar) item.ignorado = true;
+        }
+        itens.push(item);
+      }
+      const full = ped.full ?? atual?.full ?? false, tocados = [];
+      if (!full) for (const i of itens) {
+        const era = !atual || atual.cancelado ? 0 : antigos.get(i.ext_id + "/" + i.var_id)?.qtd || 0, ficou = ped.cancelado ? 0 : i.qtd;
+        if (era !== ficou && await marcarMexido(t, conta.id, i.ext_id, i.var_id, era - ficou) && i.produto_id) tocados.push(i.produto_id);
+      }
+      const despachado = !!(ped.despachado || atual?.despachado);
+      const aplicado = { ...atual?.aplicado || {} };
+      let quer = {};
+      if (!full && !ped.cancelado) {
+        for (const i of itens) for (const [id, q] of Object.entries(i.consumo || {})) if (i.qtd) quer[id] = (quer[id] || 0) + q * i.qtd;
+      }
+      const aConferir = (ped.cancelado || ped.devolvido) && despachado && !full && Object.values(aplicado).some(Boolean) && atual?.devolucao !== "resolvida";
+      if (ped.cancelado && despachado) quer = aplicado;
+      const base = {
+        conta_id: conta.id,
+        ext_id: ped.ext_id,
+        data: ped.data,
+        versao: ped.versao || atual?.versao || null,
+        full,
+        despachado,
+        cancelado: !!ped.cancelado,
+        itens,
+        sem_vinculo: !ped.cancelado && !full && itens.some((i) => !i.consumo && !i.ignorado && i.qtd > 0),
+        devolucao: aConferir ? "conferir" : atual?.devolucao || null,
+        atualizado: iso()
+      };
+      if (!atual) atual = await t.cria("pedidos", { ...base, aplicado: {}, em_casa: false, criado: iso() });
+      const mexeu = [];
+      for (const id of /* @__PURE__ */ new Set([...Object.keys(quer), ...Object.keys(aplicado)])) {
+        const dif = (quer[id] || 0) - (aplicado[id] || 0);
+        if (!dif) continue;
+        await lancar(t, { produto_id: id, tipo: dif > 0 ? "venda" : "cancelamento", qtd: -dif, conta_id: conta.id, pedido_id: atual.id, motivo: ped.ext_id });
+        if (quer[id]) aplicado[id] = quer[id];
+        else delete aplicado[id];
+        mexeu.push(id);
+      }
+      await t.altera("pedidos", atual.id, { ...base, aplicado, em_casa: !base.cancelado && !despachado && !full && Object.keys(aplicado).length > 0 });
+      return { produtos: [.../* @__PURE__ */ new Set([...mexeu, ...tocados])], semVinculo: base.sem_vinculo, pedido_id: atual.id };
+    }
+    async function marcarMexido(t, contaId, extId, varId, dif) {
+      const a = await t.acha("anuncios", { conta_id: contaId, ext_id: extId, var_id: varId });
+      if (!a || a.logistica === "full") return false;
+      await t.altera("anuncios", a.id, { mexidas: (a.mexidas || 0) + 1, conferir_em: iso(agora() + 3 * 6e4), qtd_site: a.qtd_site === null ? null : Math.max(0, a.qtd_site + dif) });
+      return true;
+    }
+    async function produtosDos(t, contaId, itens) {
+      const ids = /* @__PURE__ */ new Set();
+      for (const i of itens) {
+        const a = await t.acha("anuncios", { conta_id: contaId, ext_id: i.ext_id, var_id: i.var_id || "" });
+        if (a?.produto_id) ids.add(a.produto_id);
+      }
+      return [...ids];
+    }
+    async function reaplicarPendentes(t) {
+      const mexeu = /* @__PURE__ */ new Set();
+      for (const p of await t.lista("pedidos", { sem_vinculo: true })) {
+        const conta = await t.acha("contas", { id: p.conta_id });
+        if (!conta) continue;
+        const r = await aplicarPedido(t, { ...conta, desde: null }, { ext_id: p.ext_id, data: p.data, versao: p.versao, cancelado: p.cancelado, despachado: p.despachado, full: p.full, itens: p.itens });
+        r.produtos.forEach((x) => mexeu.add(x));
+      }
+      return [...mexeu];
+    }
+    async function resolverDevolucao(t, { pedido_id, voltou }, por) {
+      const p = await t.acha("pedidos", { id: pedido_id });
+      if (!p || p.devolucao !== "conferir") throw new Erro("Essa devolução já foi conferida.");
+      const mexeu = [];
+      if (voltou) for (const [id, q] of Object.entries(p.aplicado)) {
+        await lancar(t, { produto_id: id, tipo: "devolucao", qtd: q, conta_id: p.conta_id, pedido_id: p.id, motivo: `voltou do pedido ${p.ext_id}`, por });
+        mexeu.push(id);
+      }
+      await t.altera("pedidos", p.id, { devolucao: "resolvida", aplicado: voltou ? {} : p.aplicado, atualizado: iso() });
+      return mexeu;
+    }
+    async function gravarAnuncio(t, conta, a) {
+      const linha = {
+        titulo: String(a.titulo || "").slice(0, 200),
+        variacao: a.variacao ? String(a.variacao).slice(0, 120) : null,
+        sku_site: a.sku ? String(a.sku).trim().slice(0, 100) : null,
+        ean: a.ean ? String(a.ean).replace(/\D/g, "").slice(0, 14) || null : null,
+        preco: a.preco ?? null,
+        foto: a.foto || null,
+        link: a.link || null,
+        status: a.status || "ativo",
+        logistica: a.logistica === "full" ? "full" : "propria",
+        grupo: a.grupo || null,
+        extra: a.extra || null,
+        qtd_site: a.logistica === "full" ? null : a.qtd ?? null,
+        qtd_full: a.logistica === "full" ? a.qtd ?? null : null,
+        conferir_em: null,
+        visto: iso()
+      };
+      const antes = await t.acha("anuncios", { conta_id: conta.id, ext_id: a.ext_id, var_id: a.var_id || "" });
+      if (antes) return t.altera("anuncios", antes.id, linha);
+      const p = linha.sku_site ? await t.acha("produtos", { sku: normSku(linha.sku_site), ativo: true }) : null;
+      return t.cria("anuncios", { ...linha, conta_id: conta.id, ext_id: a.ext_id, var_id: a.var_id || "", produto_id: p?.id || null, fator: 1, ignorar: false, mexidas: 0, acertada: 0, falhas: 0, qtd_alvo: null, tentar_em: null, enviado_em: null, erro: null, criado: iso() });
+    }
+    async function ligarAnuncio(t, { id, produto_id, fator = 1 }) {
+      const a = await t.acha("anuncios", { id });
+      if (!a) throw new Erro("Anúncio não encontrado.");
+      const p = await produtoVivo(t, produto_id), f = inteiro(fator || 1);
+      if (!p.ativo) throw new Erro("Esse produto está arquivado.");
+      if (!(f >= 1) || f > 1e3) throw new Erro("Diga quantas unidades cada venda leva (1 ou mais).");
+      return t.altera("anuncios", a.id, { produto_id: p.id, fator: f, ignorar: false, erro: null });
+    }
+    async function ligarPorSku(t, contaId) {
+      let n = 0;
+      const porSku = new Map((await t.lista("produtos", { ativo: true })).map((p) => [p.sku, p]));
+      for (const a of await t.lista("anuncios", contaId ? { conta_id: contaId, produto_id: null } : { produto_id: null })) {
+        const p = a.sku_site && !a.ignorar ? porSku.get(normSku(a.sku_site)) : null;
+        if (p) {
+          await t.altera("anuncios", a.id, { produto_id: p.id, fator: 1 });
+          n++;
+        }
+      }
+      return n;
+    }
+    async function anuncioViraProduto(t, { ids, usar_saldo = true }, por) {
+      const criados = [];
+      for (const id of ids || []) {
+        const a = await t.acha("anuncios", { id });
+        if (!a || a.produto_id) continue;
+        const sku = normSku(a.sku_site);
+        let p = sku ? await t.acha("produtos", { sku, ativo: true }) : null;
+        if (!p) {
+          const eanLivre = a.ean && !await t.acha("produtos", { ean: a.ean, ativo: true });
+          p = await salvarProduto(t, { sku, nome: a.variacao ? `${a.titulo} (${a.variacao})` : a.titulo, ean: eanLivre ? a.ean : null, saldo_inicial: usar_saldo && a.logistica !== "full" ? a.qtd_site || 0 : 0 }, por);
+          criados.push(p);
+        }
+        await t.altera("anuncios", a.id, { produto_id: p.id, fator: 1, ignorar: false, erro: null });
+      }
+      return criados;
+    }
+    async function planejar(t, contaId, soProdutos = null) {
+      const aj = await t.acha("ajustes", { id: 1 }), kitItens = await t.lista("kit_itens", {});
+      const porId = new Map((await t.lista("produtos", {})).map((p) => [p.id, p]));
+      let alvo = null;
+      if (soProdutos) {
+        alvo = new Set(soProdutos);
+        for (const k of kitItens) if (alvo.has(k.componente_id)) alvo.add(k.kit_id);
+      }
+      const plano = [];
+      for (const a of await t.lista("anuncios", { conta_id: contaId })) {
+        if (!recebeEnvio(a) || alvo && !alvo.has(a.produto_id)) continue;
+        const p = porId.get(a.produto_id);
+        if (!p) continue;
+        const para = qtdDoAnuncio(a, disponivel(p, porId, kitItens, aj));
+        if (para !== a.qtd_site || incerto(a)) plano.push({ anuncio: a, produto_id: p.id, nome: p.nome, de: a.qtd_site, para });
+      }
+      return plano;
+    }
+    return {
+      iso,
+      lancar,
+      salvarProduto,
+      arquivarProduto,
+      movimentar,
+      contar,
+      aguardandoEnvio,
+      estornar,
+      aplicarPedido,
+      reaplicarPendentes,
+      resolverDevolucao,
+      gravarAnuncio,
+      ligarAnuncio,
+      ligarPorSku,
+      anuncioViraProduto,
+      planejar
+    };
+  }
+  function dinheiro(v, campo2) {
+    if (v === "" || v === null || v === void 0) return null;
+    let s = String(v).replace(/[^\d,.-]/g, "");
+    if (s.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "").replace(",", ".");
+    const n = typeof v === "number" ? v : s === "" ? NaN : Number(s);
+    if (!Number.isFinite(n) || n < 0 || n > 1e7) throw new Erro("Valor em dinheiro inválido.", { campo: campo2 });
+    return Math.round(n * 100) / 100;
+  }
+
+  // fonte/pecas.js
+  var Cru = class {
+    constructor(s) {
+      this.s = s;
+    }
+    toString() {
+      return this.s;
+    }
+  };
+  var TROCA = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  var esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => TROCA[c]);
+  var peca = (v) => v instanceof Cru ? v.s : Array.isArray(v) ? v.map(peca).join("") : v === false || v === null || v === void 0 ? "" : esc(v);
+  var h = (p, ...v) => new Cru(p.reduce((a, x, i) => a + x + (i < v.length ? peca(v[i]) : ""), ""));
+  var DESENHOS = {
+    inicio: "M4 11 12 4l8 7M6 9.5V20h12V9.5",
+    caixa: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8",
+    mover: "M8 20V5M4.5 8.5 8 5l3.5 3.5M16 4v15M12.5 15.5 16 19l3.5-3.5",
+    canais: "M9 15l6-6M10.5 6.5l1.6-1.6a4.2 4.2 0 0 1 6 6l-1.6 1.6M13.5 17.500l-1.600 1.600a4.200 4.200 0 0 1-6-6l1.600-1.600",
+    comprar: "M3 4h2.500l2 11h10l2-8H6.300M9 19.500h.01M16 19.500h.01",
+    ajustes: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.800v4.400M9 14.800v4.400",
+    busca: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4",
+    mais: "M12 5v14M5 12h14",
+    menos: "M5 12h14",
+    certo: "M5 12.500l4.500 4.500L19 7.500",
+    x: "M6 6l12 12M18 6 6 18",
+    alerta: "M12 4 2.800 20h18.400zM12 10v4.500M12 17.300h.01",
+    volta: "M9 7 4.500 11.500 9 16M5 11.500h9a5 5 0 0 1 0 10h-2",
+    entra: "M12 4v12M7 11l5 5 5-5M5 20h14",
+    sai: "M12 16V4M7 9l5-5 5 5M5 20h14",
+    contar: "M5 4v16M9 4v16M13 4v16M17 4v16M3 15 20 8",
+    lapis: "M4 20l1-4L16.500 4.500l3 3L8 19z",
+    link: "M14 5h5v5M19 5l-8 8M17 14v5H5V7h5",
+    copiar: "M9 9h11v11H9zM5 15H4V4h11v1",
+    camera: "M4 8h3.500L9 5.500h6L16.500 8H20v11H4zM12 16.500a3.200 3.200 0 1 0 0-6.400 3.200 3.200 0 0 0 0 6.400",
+    casa: "M4 20V9l8-5 8 5v11M8 20v-8h8v8M8 16h8",
+    seta: "M9 6l6 6-6 6",
+    espera: "M12 7v5l3 2M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16",
+    olho: "M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12M12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5",
+    kit: "M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7zM4 13h7v7H4z",
+    carro: "M3 6h11v10H3zM14 9h4l3 3.500V16h-7M7.500 18.500a1.800 1.800 0 1 0 0-3.600 1.800 1.800 0 0 0 0 3.600M17 18.500a1.800 1.800 0 1 0 0-3.600 1.800 1.800 0 0 0 0 3.600"
+  };
+  var ic = (n) => new Cru(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${DESENHOS[n]}"/></svg>`);
+  var MARCA = new Cru('<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="var(--tinta-1)"/><g fill="var(--sup-1)"><rect x="7" y="8" width="18" height="4" rx="1"/><rect x="7" y="14" width="13" height="4" rx="1"/><rect x="7" y="20" width="7" height="4" rx="1"/></g><circle cx="22.500" cy="22" r="3" fill="var(--verde)"/></svg>');
+  var N0 = new Intl.NumberFormat("pt-BR");
+  var N1 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+  var R2 = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  var R0 = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+  var n0 = (v) => N0.format(v);
+  var n1 = (v) => N1.format(v);
+  var reais = (v) => v === null || v === void 0 ? "—" : R2.format(v);
+  var reais0 = (v) => R0.format(v);
+  var pl = (n, um, varios) => `${N0.format(n)} ${n === 1 ? um : varios}`;
+  var sinal = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + N0.format(Math.abs(n));
+  var FUSO = { timeZone: "America/Sao_Paulo" };
+  var HORA = new Intl.DateTimeFormat("pt-BR", { ...FUSO, hour: "2-digit", minute: "2-digit" });
+  var DIAMES = new Intl.DateTimeFormat("pt-BR", { ...FUSO, day: "numeric", month: "short" });
+  var CHAVE = new Intl.DateTimeFormat("en-CA", { ...FUSO, year: "numeric", month: "2-digit", day: "2-digit" });
+  var chaveDia = (d) => CHAVE.format(new Date(d));
+  function quando(d) {
+    const x = new Date(d), hoje = chaveDia(Date.now());
+    if (chaveDia(x) === hoje) return HORA.format(x);
+    if (chaveDia(x) === chaveDia(Date.now() - 864e5)) return `ontem, ${HORA.format(x)}`;
+    return DIAMES.format(x).replace(".", "");
+  }
+  function faz(d) {
+    const s = Math.max(0, (Date.now() - Date.parse(d)) / 1e3);
+    return s < 60 ? "agora" : s < 3600 ? `há ${Math.floor(s / 60)} min` : s < 86400 ? `há ${Math.floor(s / 3600)} h` : `há ${pl(Math.floor(s / 86400), "dia", "dias")}`;
+  }
+  var diaCurto = (chave) => {
+    const [, m, d] = chave.split("-");
+    return `${Number(d)}/${Number(m)}`;
+  };
+  var semAcento = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  // fonte/canal_comum.js
+  var ErroCanal = class extends Error {
+    constructor(tipo, mensagem, extra = {}) {
+      super(mensagem);
+      this.name = "ErroCanal";
+      this.tipo = tipo;
+      this.publico = true;
+      Object.assign(this, extra);
+    }
+  };
+  async function emParalelo(lista, n, fn) {
+    const fila = [...lista.entries()], saida = new Array(lista.length);
+    await Promise.all(Array.from({ length: Math.min(n, lista.length) }, async () => {
+      for (let x; x = fila.shift(); ) {
+        try {
+          saida[x[0]] = await fn(x[1], x[0]);
+        } catch (e) {
+          fila.length = 0;
+          throw e;
+        }
+      }
+    }));
+    return saida;
+  }
+
+  // fonte/sincronia.js
+  var MIN = 6e4;
+  var HORA2 = 60 * MIN;
+  var DA_CONTA = /* @__PURE__ */ new Set(["reconectar", "chave", "ip"]);
+  var SO_GENTE = /* @__PURE__ */ new Set(["reconectar", "chave"]);
+  var PASSA = /* @__PURE__ */ new Set(["limite", "temporario"]);
+  function criarSincronia({ banco, motor, canais, agora = () => Date.now() }) {
+    const iso = (ms = agora()) => new Date(ms).toISOString();
+    const lerConta = (id) => banco.transacao((t) => t.acha("contas", { id }));
+    const mudarConta = (id, campos) => banco.transacao((t) => t.altera("contas", id, campos));
+    const anotar = (t, linha) => t.cria("registro", { conta_id: null, anuncio_id: null, produto_id: null, de: null, para: null, texto: null, ...linha, em: iso() });
+    const renovando = /* @__PURE__ */ new Map();
+    async function garantirAcesso(id, recusado = null) {
+      const vale = (c2) => c2.access_token && c2.access_token !== recusado && Date.parse(c2.expira) - agora() > 10 * MIN;
+      const c = await lerConta(id);
+      if (!c) throw new Erro("Conta não encontrada.");
+      if (!c.refresh_token) throw new ErroCanal("reconectar", "Esta conta ainda não foi autorizada.");
+      if (vale(c)) return c;
+      if (!renovando.has(id)) renovando.set(id, banco.trava("acesso:" + id, async () => {
+        const d = await lerConta(id);
+        if (vale(d)) return d;
+        const novo = await canais[d.canal].renovar(d);
+        return mudarConta(id, { access_token: novo.access_token, refresh_token: novo.refresh_token || d.refresh_token, expira: novo.expira });
+      }).finally(() => renovando.delete(id)));
+      const n = await renovando.get(id);
+      return vale(n) ? n : garantirAcesso(id, recusado);
+    }
+    async function comAcesso(id, fn) {
+      const c = await garantirAcesso(id);
+      try {
+        return await fn(c, canais[c.canal]);
+      } catch (e) {
+        if (!(e instanceof ErroCanal && e.token)) throw e;
+        const n = await garantirAcesso(id, c.access_token);
+        return fn(n, canais[n.canal]);
+      }
+    }
+    async function anotarErro(id, e) {
+      if (!(e instanceof ErroCanal) && !e.publico) console.error("estoque:", e);
+      await banco.transacao(async (t) => {
+        const c = await t.acha("contas", { id });
+        if (!c) return;
+        const texto = e.publico ? e.message : "Algo deu errado do nosso lado. O sistema tenta de novo sozinho.";
+        if (c.erro !== texto) await anotar(t, { tipo: "erro", conta_id: id, texto });
+        await t.altera("contas", id, { erro: texto, erro_tipo: e.tipo || "interno", erro_em: iso() });
+      });
+    }
+    async function lerAnuncios(id) {
+      const lista = await comAcesso(id, (c, canal) => canal.anuncios(c));
+      return banco.transacao(async (t) => {
+        const conta = await t.acha("contas", { id }), vistos = /* @__PURE__ */ new Set();
+        for (const a of lista) vistos.add((await motor.gravarAnuncio(t, conta, a)).id);
+        for (const a of await t.lista("anuncios", { conta_id: id })) if (!vistos.has(a.id) && a.status !== "fechado") await t.altera("anuncios", a.id, { status: "fechado", visto: iso() });
+        const ligados = await motor.ligarPorSku(t, id);
+        await t.altera("contas", id, { anuncios_em: iso() });
+        return { lidos: lista.length, ligados, mexeu: await motor.reaplicarPendentes(t) };
+      });
+    }
+    async function conhecer(conta, ped, jaTentou) {
+      for (const extId of new Set(ped.itens.map((i) => i.ext_id))) {
+        if (jaTentou.has(extId)) continue;
+        jaTentou.add(extId);
+        if (await banco.transacao((t) => t.acha("anuncios", { conta_id: conta.id, ext_id: extId }))) continue;
+        try {
+          const lista = await comAcesso(conta.id, (c, canal) => canal.anuncio(c, extId));
+          await banco.transacao(async (t) => {
+            for (const a of lista) await motor.gravarAnuncio(t, conta, a);
+          });
+        } catch (e) {
+          if (DA_CONTA.has(e.tipo) || PASSA.has(e.tipo)) throw e;
+        }
+      }
+    }
+    async function conferir(id) {
+      const vencidos = await banco.transacao((t) => t.lista("anuncios", { conta_id: id, conferir_em: { ate: iso() } }));
+      if (!vencidos.length) return [];
+      const lista = await comAcesso(id, (c, canal) => canal.varios(c, [...new Set(vencidos.map((a) => a.ext_id))]));
+      await banco.transacao(async (t) => {
+        const conta = await t.acha("contas", { id });
+        for (const a of lista) await motor.gravarAnuncio(t, conta, a);
+        for (const v of vencidos) if (!lista.some((a) => a.ext_id === v.ext_id)) await t.altera("anuncios", v.id, { conferir_em: null });
+      });
+      return vencidos;
+    }
+    async function receber(conta, pedidos) {
+      const mexeu = /* @__PURE__ */ new Set(), jaTentou = /* @__PURE__ */ new Set();
+      for (const ped of [...pedidos].sort((a, b) => (a.versao || 0) - (b.versao || 0))) {
+        if (conta.desde && Date.parse(ped.data) < Date.parse(conta.desde) && !await banco.transacao((t) => t.acha("pedidos", { conta_id: conta.id, ext_id: ped.ext_id }))) continue;
+        await conhecer(conta, ped, jaTentou);
+        const r = await banco.transacao((t) => motor.aplicarPedido(t, conta, ped));
+        r.produtos.forEach((p) => mexeu.add(p));
+      }
+      return mexeu;
+    }
+    async function lerPedidos(id) {
+      const inicio = agora(), conta = await lerConta(id);
+      const desde = Math.max(Date.parse(conta.lido_ate || conta.desde) - 20 * MIN, Date.parse(conta.desde) - 20 * MIN);
+      const mexeu = await receber(conta, await comAcesso(id, (c, canal) => canal.pedidosDesde(c, desde)));
+      await mudarConta(id, { lido_ate: iso(inicio), erro: null, erro_tipo: null, erro_em: null });
+      return mexeu;
+    }
+    async function alvoDe(t, anuncioId) {
+      const a = await t.acha("anuncios", { id: anuncioId });
+      if (!a || !recebeEnvio(a)) return null;
+      const kitItens = await t.lista("kit_itens", {}), aj = await t.acha("ajustes", { id: 1 }), p = await t.acha("produtos", { id: a.produto_id });
+      const porId = /* @__PURE__ */ new Map([[p.id, p]]);
+      for (const k of kitItens) if (k.kit_id === p.id) porId.set(k.componente_id, await t.acha("produtos", { id: k.componente_id }));
+      return { a, p, para: qtdDoAnuncio(a, disponivel(p, porId, kitItens, aj)) };
+    }
+    async function enviarUm(contaId, anuncioId) {
+      for (let volta = 0; volta < 4; volta++) {
+        const x = await banco.transacao((t) => alvoDe(t, anuncioId));
+        if (!x || x.para === x.a.qtd_site && !incerto(x.a)) return volta > 0;
+        try {
+          await comAcesso(contaId, (c, canal) => canal.mudarQtd(c, x.a, x.para));
+        } catch (e) {
+          if (!(e instanceof ErroCanal) || DA_CONTA.has(e.tipo) || PASSA.has(e.tipo)) throw e;
+          await banco.transacao(async (t) => {
+            const n = (x.a.falhas || 0) + 1;
+            await t.altera("anuncios", anuncioId, { erro: e.message, falhas: n, qtd_alvo: x.para, tentar_em: iso(agora() + Math.min(24, 2 ** (n - 1)) * HORA2) });
+            if (x.a.erro !== e.message) await anotar(t, { tipo: "erro", conta_id: contaId, anuncio_id: anuncioId, produto_id: x.p.id, de: x.a.qtd_site, para: x.para, texto: e.message });
+          });
+          return false;
+        }
+        await banco.transacao(async (t) => {
+          const mesma = { qtd_site: x.para, acertada: x.a.mexidas || 0, enviado_em: iso(), erro: null, falhas: 0, qtd_alvo: null, tentar_em: null };
+          const irmaos = x.a.grupo ? await t.lista("anuncios", { conta_id: contaId, grupo: x.a.grupo }) : [];
+          await t.altera("anuncios", anuncioId, mesma);
+          for (const i of irmaos) if (i.id !== anuncioId && i.logistica !== "full") await t.altera("anuncios", i.id, { qtd_site: x.para });
+          if (x.a.qtd_site !== x.para) await anotar(t, { tipo: "envio", conta_id: contaId, anuncio_id: anuncioId, produto_id: x.p.id, de: x.a.qtd_site, para: x.para });
+        });
+      }
+      return true;
+    }
+    async function enviar(contaId, { produtos = null, liberar = false } = {}) {
+      const conta = await lerConta(contaId);
+      if (!conta?.refresh_token) return { parada: "desligada" };
+      if (DA_CONTA.has(conta.erro_tipo)) return { parada: "erro" };
+      const { plano, comEstoque } = await banco.transacao(async (t) => ({
+        plano: (await motor.planejar(t, contaId, produtos)).filter((x) => liberar || !x.anuncio.tentar_em || x.anuncio.qtd_alvo !== x.para || Date.parse(x.anuncio.tentar_em) <= agora()),
+        comEstoque: (await t.lista("anuncios", { conta_id: contaId })).filter((a) => recebeEnvio(a) && a.qtd_site > 0).length
+      }));
+      if (conta.modo !== "ativo") return { observando: true, plano };
+      const zerando = plano.filter((x) => x.de > 0 && x.para === 0).length;
+      if (!liberar && (conta.freio || zerando >= 5 && zerando > comEstoque * 0.3)) {
+        if (!conta.freio) await banco.transacao(async (t) => {
+          await t.altera("contas", contaId, { freio: zerando });
+          await anotar(t, { tipo: "freio", conta_id: contaId, texto: `${zerando} anúncios iriam a zero de uma vez. O envio parou até você confirmar.` });
+        });
+        return { parada: "freio", zerando };
+      }
+      if (conta.freio && liberar) await mudarConta(contaId, { freio: null });
+      const vistos = /* @__PURE__ */ new Set(), unicos = plano.filter((x) => {
+        const g = x.anuncio.grupo || x.anuncio.id;
+        if (vistos.has(g)) return false;
+        vistos.add(g);
+        return true;
+      });
+      let enviados = 0;
+      try {
+        await emParalelo(unicos, 3, async (x) => {
+          if (await enviarUm(contaId, x.anuncio.id)) enviados++;
+        });
+      } catch (e) {
+        await anotarErro(contaId, e);
+        return { parada: "erro", enviados };
+      }
+      return { enviados };
+    }
+    async function enviarTodas(produtos = null) {
+      const contas = (await banco.transacao((t) => t.lista("contas", { modo: "ativo" }))).filter((c) => c.refresh_token);
+      const lista = produtos ? [...produtos] : null;
+      if (lista && !lista.length) return [];
+      return Promise.all(contas.map((c) => enviar(c.id, { produtos: lista })));
+    }
+    async function rodar(id, { anuncios = false } = {}) {
+      const minha = await banco.transacao(async (t) => {
+        const c = await t.acha("contas", { id });
+        if (!c?.refresh_token || c.ocupada_ate && Date.parse(c.ocupada_ate) > agora()) return null;
+        return t.altera("contas", id, { ocupada_ate: iso(agora() + 2 * MIN) });
+      });
+      if (!minha) return { ocupada: true };
+      let resumo = {};
+      const mexeu = /* @__PURE__ */ new Set();
+      try {
+        if (anuncios || !minha.anuncios_em || agora() - Date.parse(minha.anuncios_em) > 6 * HORA2) {
+          resumo = await lerAnuncios(id);
+          resumo.mexeu.forEach((p) => mexeu.add(p));
+        }
+        (await lerPedidos(id)).forEach((p) => mexeu.add(p));
+        await conferir(id);
+      } catch (e) {
+        await anotarErro(id, e);
+        return { erro: e.publico ? e.message : "Algo deu errado do nosso lado." };
+      } finally {
+        await mudarConta(id, { ocupada_ate: null });
+      }
+      const outras = mexeu.size ? enviarTodas(mexeu) : null;
+      const r = await enviar(id);
+      await outras;
+      return { ...resumo, mexeu: mexeu.size, ...r };
+    }
+    async function aviso(nomeCanal, corpo) {
+      const canal = canais[nomeCanal], a = canal?.lerAviso(corpo);
+      if (!a) return { ignorado: true };
+      for (const conta of (await banco.transacao((t) => t.lista("contas", { canal: nomeCanal, loja_id: a.loja }))).filter((c) => c.refresh_token && !SO_GENTE.has(c.erro_tipo))) {
+        try {
+          if (a.pedido) {
+            const ped = await comAcesso(conta.id, (c, k) => k.pedido(c, a.pedido));
+            if (ped) await enviarTodas(await receber(conta, [ped]));
+          } else if (a.anuncio) {
+            const lista = await comAcesso(conta.id, (c, k) => k.anuncio(c, a.anuncio));
+            const produtos = await banco.transacao(async (t) => {
+              const s = /* @__PURE__ */ new Set();
+              for (const x of lista) {
+                const g = await motor.gravarAnuncio(t, conta, x);
+                if (g.produto_id) s.add(g.produto_id);
+              }
+              return s;
+            });
+            if (produtos.size) await enviar(conta.id, { produtos: [...produtos] });
+          } else if (a.tudo && !(conta.lido_ate && agora() - Date.parse(conta.lido_ate) < 2e4)) await rodar(conta.id);
+        } catch (e) {
+          await anotarErro(conta.id, e);
+        }
+      }
+      return { ok: true };
+    }
+    async function rotina() {
+      const contas = (await banco.transacao((t) => t.lista("contas", {}))).filter((c) => c.refresh_token && !SO_GENTE.has(c.erro_tipo));
+      for (const c of contas) await rodar(c.id);
+      await banco.transacao(async (t) => {
+        await t.apaga("registro", { em: { antes: iso(agora() - 60 * 24 * HORA2) } });
+        await t.apaga("tentativas", { em: { antes: iso(agora() - 24 * HORA2) } });
+      });
+      return { contas: contas.length };
+    }
+    async function concluirAutorizacao(canalNome, estado, params, retorno, urlAvisos) {
+      const conta = estado && estado.length > 20 ? await banco.transacao((t) => t.acha("contas", { canal: canalNome, estado })) : null;
+      if (!conta) throw new Erro("Este link de autorização já foi usado ou não é daqui. Volte à ferramenta e toque em autorizar de novo.");
+      if (Date.parse(conta.estado_ate) < agora()) throw new Erro("O link de autorização passou do prazo. Volte à ferramenta e toque em autorizar de novo.");
+      const canal = canais[canalNome], r = await canal.concluir(conta, { ...params, retorno });
+      const outra = (await banco.transacao((t) => t.lista("contas", { canal: canalNome, loja_id: r.loja_id }))).find((c) => c.id !== conta.id && c.refresh_token);
+      if (outra) throw new Erro(`Essa loja já está ligada como "${outra.apelido}".`);
+      if (conta.loja_id && conta.loja_id !== r.loja_id) throw new Erro("Você entrou com outra loja. Saia do site, entre com a loja certa e autorize de novo.");
+      await mudarConta(conta.id, {
+        access_token: r.access_token,
+        refresh_token: r.refresh_token,
+        expira: r.expira,
+        loja_id: r.loja_id,
+        nome_loja: r.nome_loja,
+        multi_deposito: !!r.multi_deposito,
+        pode_escrever: r.pode_escrever !== false,
+        vence: r.vence || null,
+        estado: null,
+        estado_ate: null,
+        verificador: null,
+        desde: conta.desde || iso(Math.floor(agora() / 1e3) * 1e3),
+        // a Shopee conta em segundos cheios
+        erro: null,
+        erro_tipo: null,
+        erro_em: null
+      });
+      if (canal.ligarAvisos && urlAvisos) {
+        try {
+          await canal.ligarAvisos({ ...conta, ...r }, urlAvisos);
+        } catch (e) {
+          await banco.transacao((t) => anotar(t, { tipo: "erro", conta_id: conta.id, texto: "Não consegui ligar os avisos automáticos da Shopee. A conferência de 5 em 5 minutos continua valendo." }));
+        }
+      }
+      return { conta_id: conta.id, nome_loja: r.nome_loja, apelido: conta.apelido };
+    }
+    return { rodar, rotina, aviso, enviar, enviarTodas, lerAnuncios, lerPedidos, receber, garantirAcesso, concluirAutorizacao, anotarErro };
+  }
+
+  // fonte/acoes.js
+  var DIA = 864e5;
+  var FUSO2 = "America/Sao_Paulo";
+  var diaDe = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: FUSO2, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+  var semSegredo = (c) => ({
+    id: c.id,
+    canal: c.canal,
+    apelido: c.apelido,
+    app_id: c.app_id,
+    loja_id: c.loja_id,
+    nome_loja: c.nome_loja,
+    modo: c.modo,
+    ligada: !!c.refresh_token,
+    erro: c.erro,
+    erro_tipo: c.erro_tipo,
+    erro_em: c.erro_em,
+    desde: c.desde,
+    lido_ate: c.lido_ate,
+    anuncios_em: c.anuncios_em,
+    freio: c.freio,
+    vence: c.vence,
+    chave_em: c.chave_em,
+    pode_escrever: c.pode_escrever,
+    pkce: !!c.pkce,
+    criado: c.criado
+  });
+  function criarAcoes({ banco, motor, sincronia, canais, enderecos: enderecos2 = {}, agora = () => Date.now(), depois = (fn) => fn() }) {
+    const iso = (ms = agora()) => new Date(ms).toISOString();
+    const tx = (fn) => banco.transacao(fn);
+    const levar = (produtos) => {
+      const l = [...new Set(produtos)];
+      if (l.length) return depois(() => sincronia.enviarTodas(l));
+    };
+    async function tudo({ versao } = {}, quem = {}) {
+      return tx(async (t) => {
+        const aj = await t.acha("ajustes", { id: 1 });
+        if (versao && Number(versao) === aj.versao) return { igual: true, versao: aj.versao, agora: iso() };
+        const inicio = iso(agora() - 30 * DIA);
+        const [produtos, kitItens, contas, anuncios, movimentos, registro, pedidos30, vivos] = [
+          await t.lista("produtos", {}, { ordem: "nome" }),
+          await t.lista("kit_itens", {}),
+          await t.lista("contas", {}, { ordem: "criado" }),
+          await t.lista("anuncios", {}),
+          await t.lista("movimentos", {}, { ordem: "id", desc: true, limite: 80 }),
+          await t.lista("registro", {}, { ordem: "id", desc: true, limite: 80 }),
+          await t.lista("pedidos", { data: { desde: inicio } }),
+          await t.lista("pedidos", { em_casa: true })
+        ];
+        const semVinculo = await t.lista("pedidos", { sem_vinculo: true }), aConferir = await t.lista("pedidos", { devolucao: "conferir" });
+        const fora = await t.lista("movimentos", { tipo: "saida", em: { desde: inicio } });
+        const canalDe = new Map(contas.map((c) => [c.id, c.canal]));
+        const vendas = {}, dias = {}, hoje = agora();
+        const soma = (id, q, quando2, canal) => {
+          const v = vendas[id] ||= { d7: 0, d30: 0, primeira: quando2 };
+          v.d30 += q;
+          if (hoje - Date.parse(quando2) <= 7 * DIA) v.d7 += q;
+          if (quando2 < v.primeira) v.primeira = quando2;
+          const d = dias[diaDe(Date.parse(quando2))] ||= {};
+          d[canal] = (d[canal] || 0) + q;
+        };
+        const kits = new Set(kitItens.map((k) => k.kit_id));
+        for (const p of pedidos30) if (!p.cancelado) for (const i of p.itens) {
+          for (const [id, q] of Object.entries(i.consumo || {})) soma(id, q * i.qtd, p.data, canalDe.get(p.conta_id) || "fora");
+          if (kits.has(i.produto_id)) {
+            const v = vendas[i.produto_id] ||= { d7: 0, d30: 0, primeira: p.data, kit: true };
+            v.d30 += i.qtd;
+            if (hoje - Date.parse(p.data) <= 7 * DIA) v.d7 += i.qtd;
+          }
+        }
+        const desfeitos = new Set((await t.lista("movimentos", { tipo: "estorno", em: { desde: inicio } })).map((m) => m.estorno_de));
+        for (const m of fora) if (!desfeitos.has(m.id) && /^venda/i.test(m.motivo || "")) soma(m.produto_id, -m.qtd, m.em, "fora");
+        const separar = {};
+        for (const p of vivos) for (const [id, q] of Object.entries(p.aplicado)) separar[id] = (separar[id] || 0) + q;
+        const serie = [];
+        for (let n = 29; n >= 0; n--) {
+          const d = diaDe(hoje - n * DIA);
+          serie.push({ dia: d, ...dias[d] || {} });
+        }
+        const enxuto = (p) => ({ id: p.id, conta_id: p.conta_id, ext_id: p.ext_id, data: p.data, cancelado: p.cancelado, itens: p.itens.map((i) => ({ ext_id: i.ext_id, var_id: i.var_id, titulo: i.titulo, qtd: i.qtd, produto_id: i.produto_id, ligado: !!i.consumo })), aplicado: p.aplicado });
+        return {
+          versao: aj.versao,
+          agora: iso(),
+          eu: { nome: quem.nome || null },
+          ajustes: { reserva_padrao: aj.reserva_padrao, dias_compra: aj.dias_compra },
+          produtos,
+          kit_itens: kitItens,
+          contas: contas.map(semSegredo),
+          anuncios,
+          movimentos,
+          registro,
+          sem_vinculo: semVinculo.map(enxuto),
+          a_conferir: aConferir.map(enxuto),
+          a_enviar: vivos.length,
+          separar,
+          vendas,
+          serie,
+          enderecos: enderecos2
+        };
+      });
+    }
+    const acoes = {
+      tudo,
+      async produto_salvar(d, q) {
+        const r = await tx(async (t) => {
+          const p = await motor.salvarProduto(t, d, q.nome);
+          const n = await motor.ligarPorSku(t);
+          return { p, n };
+        });
+        await levar([r.p.id]);
+        return { produto: r.p, ligados: r.n };
+      },
+      async produto_arquivar({ id, ativo }) {
+        return tx((t) => motor.arquivarProduto(t, id, !!ativo));
+      },
+      /** Linhas copiadas de uma planilha, já separadas pela tela. Código igual atualiza; código novo cadastra. */
+      async produtos_colar({ linhas, saldo = "contagem" }, q) {
+        if (!Array.isArray(linhas) || !linhas.length) throw new Erro("Não achei nenhuma linha para importar.");
+        if (linhas.length > 2e3) throw new Erro("São muitas linhas. Cole até 2.000 por vez.");
+        const r = { novos: 0, atualizados: 0, saldos: 0, erros: [] }, mexeu = [];
+        for (const [n, l] of linhas.entries()) {
+          try {
+            await tx(async (t) => {
+              const sku = normSku(l.sku), antes = sku ? await t.acha("produtos", { sku }) : null, q2 = l.saldo === "" || l.saldo === void 0 || l.saldo === null ? null : inteiro(l.saldo);
+              if (q2 !== null && !(q2 >= 0)) throw new Erro("o saldo precisa ser um número inteiro");
+              const campos = { sku, nome: l.nome || antes?.nome };
+              for (const k of ["ean", "custo", "minimo", "local", "fornecedor"]) if (l[k] !== void 0 && l[k] !== "") campos[k] = l[k];
+              const p = await motor.salvarProduto(t, antes ? { ...campos, id: antes.id } : { ...campos, saldo_inicial: q2 ?? 0 }, q.nome);
+              if (antes && q2 !== null && saldo === "contagem" && p.tipo === "simples") {
+                const c = await motor.contar(t, { produto_id: p.id, contado: q2, descontar: true }, q.nome);
+                if (!c.igual) r.saldos++;
+              }
+              antes ? r.atualizados++ : r.novos++;
+              mexeu.push(p.id);
+            });
+          } catch (e) {
+            if (!e.publico) throw e;
+            if (r.erros.length < 50) r.erros.push({ linha: n + 1, nome: l.nome || l.sku || "", motivo: e.message });
+          }
+        }
+        await tx((t) => motor.ligarPorSku(t));
+        await levar(mexeu);
+        return r;
+      },
+      async movimentar(d, q) {
+        const f = await tx((t) => motor.movimentar(t, d, q.nome));
+        await levar(f.map((m) => m.produto_id));
+        return { feitos: f };
+      },
+      async contar(d, q) {
+        const r = await tx((t) => motor.contar(t, d, q.nome));
+        if (!r.igual) await levar([d.produto_id]);
+        return r;
+      },
+      async estornar({ movimento_id }, q) {
+        const m = await tx((t) => motor.estornar(t, movimento_id, q.nome));
+        await levar([m.produto_id]);
+        return m;
+      },
+      async historico({ produto_id, antes }) {
+        return tx(async (t) => {
+          const componentes = (await t.lista("kit_itens", { kit_id: produto_id })).map((k) => k.componente_id);
+          return { movimentos: await t.lista("movimentos", { produto_id: componentes.length ? componentes : produto_id, ...antes ? { id: { menor: Number(antes) } } : {} }, { ordem: "id", desc: true, limite: 40 }) };
+        });
+      },
+      // ---------------- anúncios
+      async anuncio_ligar(d) {
+        const r = await tx(async (t) => {
+          const a = await motor.ligarAnuncio(t, d);
+          return { a, mexeu: await motor.reaplicarPendentes(t) };
+        });
+        await levar([r.a.produto_id, ...r.mexeu]);
+        return { anuncio: r.a, vendas_baixadas: r.mexeu.length };
+      },
+      async anuncio_soltar({ id }) {
+        return tx(async (t) => {
+          if (!await t.acha("anuncios", { id })) throw new Erro("Anúncio não encontrado.");
+          return t.altera("anuncios", id, { produto_id: null, fator: 1, erro: null, falhas: 0, qtd_alvo: null, tentar_em: null });
+        });
+      },
+      async anuncio_ignorar({ id, ignorar }) {
+        return tx(async (t) => {
+          const a = await t.altera("anuncios", id, { ignorar: !!ignorar, ...ignorar ? { produto_id: null } : {} });
+          await motor.reaplicarPendentes(t);
+          return a;
+        });
+      },
+      async anuncio_virar_produto(d, q) {
+        const r = await tx(async (t) => {
+          const c = await motor.anuncioViraProduto(t, d, q.nome);
+          return { c, mexeu: await motor.reaplicarPendentes(t) };
+        });
+        await levar([...r.c.map((p) => p.id), ...r.mexeu]);
+        return { criados: r.c.length };
+      },
+      async anuncio_tentar({ id }) {
+        const a = await tx((t) => t.altera("anuncios", id, { tentar_em: null, falhas: 0 }));
+        if (a) await sincronia.enviar(a.conta_id, { produtos: [a.produto_id] });
+        return { ok: true };
+      },
+      // ---------------- contas dos sites
+      async conta_salvar({ id, canal, apelido, app_id, app_secret, pkce }) {
+        const nome = String(apelido || "").trim().slice(0, 40), app = String(app_id || "").trim(), chave = String(app_secret || "").trim();
+        return tx(async (t) => {
+          const antes = id ? await t.acha("contas", { id }) : null;
+          if (id && !antes) throw new Erro("Conta não encontrada.");
+          if (!antes && !canais[canal]) throw new Erro("Escolha o site.");
+          if (!nome) throw new Erro("Dê um nome para esta conta.", { campo: "apelido" });
+          if (!/^\d{4,25}$/.test(app)) throw new Erro("O ID do aplicativo tem só números.", { campo: "app_id" });
+          if (!chave && !antes) throw new Erro("Cole a chave secreta do aplicativo.", { campo: "app_secret" });
+          if (chave && (chave.length < 8 || chave.length > 300 || /\s/.test(chave))) throw new Erro("A chave secreta parece incompleta. Copie de novo.", { campo: "app_secret" });
+          const linha = { apelido: nome, app_id: app, pkce: !!pkce, ...chave ? { app_secret: chave, chave_em: iso(), ...antes?.erro_tipo === "chave" ? { erro: null, erro_tipo: null, erro_em: null } : {} } : {} };
+          return semSegredo(antes ? await t.altera("contas", id, linha) : await t.cria("contas", { ...linha, canal, modo: "observar", criado: iso() }));
+        });
+      },
+      async conta_autorizar({ id }) {
+        const c = await tx((t) => t.acha("contas", { id }));
+        if (!c) throw new Erro("Conta não encontrada.");
+        const estado = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
+        const { url, verificador = null } = await canais[c.canal].linkAutorizacao(c, { retorno: c.canal === "ml" ? enderecos2.retornoML : enderecos2.retornoShopee, estado });
+        await tx((t) => t.altera("contas", id, { estado, estado_ate: iso(agora() + 20 * 6e4), verificador }));
+        return { url };
+      },
+      async conta_ler({ id }) {
+        return sincronia.rodar(id, { anuncios: true });
+      },
+      async conta_previa({ id }) {
+        return tx(async (t) => ({ plano: (await motor.planejar(t, id)).map((x) => ({ anuncio_id: x.anuncio.id, titulo: x.anuncio.titulo, variacao: x.anuncio.variacao, nome: x.nome, de: x.de, para: x.para })) }));
+      },
+      async conta_modo({ id, modo }) {
+        const c = await tx(async (t) => {
+          const c2 = await t.acha("contas", { id });
+          if (!c2) throw new Erro("Conta não encontrada.");
+          if (modo === "ativo" && !c2.refresh_token) throw new Erro("Autorize a conta antes de ligar o envio.");
+          if (modo === "ativo" && c2.pode_escrever === false) throw new Erro("O aplicativo só tem permissão de leitura. Marque a permissão de escrita no site e autorize de novo.");
+          return t.altera("contas", id, { modo: modo === "ativo" ? "ativo" : "observar", freio: null });
+        });
+        return c.modo === "ativo" ? sincronia.enviar(id, { liberar: true }) : { ok: true };
+      },
+      async conta_liberar({ id }) {
+        return sincronia.enviar(id, { liberar: true });
+      },
+      async conta_desligar({ id }) {
+        return tx(async (t) => semSegredo(await t.altera("contas", id, { access_token: null, refresh_token: null, expira: null, modo: "observar", freio: null, erro: null, erro_tipo: null, erro_em: null })));
+      },
+      async conta_apagar({ id }) {
+        return tx(async (t) => {
+          if ((await t.lista("pedidos", { conta_id: id }, { limite: 1 })).length) throw new Erro("Esta conta já tem vendas registradas. Desligue em vez de apagar, para não perder o histórico.");
+          await t.apaga("registro", { conta_id: id });
+          await t.apaga("anuncios", { conta_id: id });
+          await t.apaga("contas", { id });
+          return { ok: true };
+        });
+      },
+      async devolucao_resolver(d, q) {
+        const m = await tx((t) => motor.resolverDevolucao(t, d, q.nome));
+        await levar(m);
+        return { ok: true };
+      },
+      async ajustes_salvar({ reserva_padrao, dias_compra }) {
+        const r = inteiro(reserva_padrao), d = inteiro(dias_compra);
+        if (!(r >= 0) || r > 1e3) throw new Erro("A reserva precisa ser um número inteiro.", { campo: "reserva_padrao" });
+        if (!(d >= 1) || d > 365) throw new Erro("Escolha de 1 a 365 dias.", { campo: "dias_compra" });
+        await tx((t) => t.altera("ajustes", 1, { reserva_padrao: r, dias_compra: d }));
+        await depois(() => sincronia.enviarTodas());
+        return { ok: true };
+      },
+      /** Cópia de segurança: tudo, menos as chaves e os acessos. */
+      async copia() {
+        return tx(async (t) => {
+          const s = { feito: iso(), versao: 1 };
+          for (const n of ["produtos", "kit_itens", "movimentos", "anuncios", "pedidos"]) s[n] = await t.lista(n, {});
+          s.contas = (await t.lista("contas", {})).map(semSegredo);
+          return s;
+        });
+      }
+    };
+    return acoes;
+  }
+
+  // fonte/memoria.js
+  var novoId = () => globalThis.crypto?.randomUUID ? crypto.randomUUID() : "id-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  var copia = (x) => x === void 0 ? x : JSON.parse(JSON.stringify(x));
+  var NUMERICO = /* @__PURE__ */ new Set(["movimentos", "registro", "tentativas"]);
+  var UNICOS = { produtos: ["sku"], kit_itens: ["kit_id", "componente_id"], anuncios: ["conta_id", "ext_id", "var_id"], pedidos: ["conta_id", "ext_id"] };
+  function criarMemoria(dados = null) {
+    const b = dados || { seq: 1, tabelas: { ajustes: [{ id: 1, reserva_padrao: 0, dias_compra: 30, versao: 1 }] } };
+    const tab = (n) => b.tabelas[n] ||= [];
+    const travas = /* @__PURE__ */ new Map();
+    let fila = Promise.resolve();
+    const bate = (l, f) => Object.entries(f || {}).every(([k, v]) => {
+      if (v && typeof v === "object" && !Array.isArray(v)) return ("antes" in v ? l[k] < v.antes : true) && ("ate" in v ? l[k] != null && l[k] <= v.ate : true) && ("desde" in v ? l[k] >= v.desde : true) && ("menor" in v ? l[k] < v.menor : true);
+      return Array.isArray(v) ? v.includes(l[k]) : (l[k] ?? null) === (v ?? null);
+    });
+    function operacoes(diario) {
+      return {
+        async lista(n, f, { ordem = null, desc = false, limite = Infinity } = {}) {
+          const r = tab(n).filter((l) => bate(l, f));
+          if (ordem) r.sort((x, y) => (x[ordem] < y[ordem] ? -1 : x[ordem] > y[ordem] ? 1 : 0) * (desc ? -1 : 1));
+          return copia(r.slice(0, limite));
+        },
+        async acha(n, f) {
+          return copia(tab(n).find((l) => bate(l, f)) || null);
+        },
+        async cria(n, linha) {
+          const u = UNICOS[n];
+          if (u && tab(n).some((l2) => u.every((c) => l2[c] === linha[c]))) throw new Error(`duplicado em ${n}`);
+          const l = { ...copia(linha) };
+          if (n !== "kit_itens" && l.id === void 0) l.id = NUMERICO.has(n) ? b.seq++ : novoId();
+          tab(n).push(l);
+          diario.push(() => tab(n).splice(tab(n).indexOf(l), 1));
+          return copia(l);
+        },
+        async altera(n, id, campos) {
+          const l = tab(n).find((x) => x.id === id);
+          if (!l) return null;
+          const antes = { ...l };
+          Object.assign(l, copia(campos));
+          diario.push(() => {
+            for (const k of Object.keys(l)) delete l[k];
+            Object.assign(l, antes);
+          });
+          return copia(l);
+        },
+        async apaga(n, f) {
+          const fica = [], sai = [];
+          for (const l of tab(n)) (bate(l, f) ? sai : fica).push(l);
+          if (sai.length) {
+            const velho = b.tabelas[n];
+            b.tabelas[n] = fica;
+            diario.push(() => {
+              b.tabelas[n] = velho;
+            });
+          }
+          return sai.length;
+        }
+      };
+    }
+    return {
+      dados: b,
+      /** Uma de cada vez. Se der erro no meio, desfaz tudo o que a transação fez. */
+      transacao(fn) {
+        const vez = fila.then(async () => {
+          const diario = [];
+          try {
+            const r = await fn(operacoes(diario));
+            if (diario.length) tab("ajustes")[0].versao++;
+            return r;
+          } catch (e) {
+            while (diario.length) diario.pop()();
+            throw e;
+          }
+        });
+        fila = vez.catch(() => {
+        });
+        return vez;
+      },
+      trava(chave, fn) {
+        const vez = (travas.get(chave) || Promise.resolve()).then(fn);
+        travas.set(chave, vez.catch(() => {
+        }));
+        return vez;
+      }
+    };
+  }
+
+  // fonte/canal_teste.js
+  function criarLojaTeste({ canal, nome, estado, agora = () => Date.now(), espera = async () => {
+  }, devolverDepois = (fn) => fn() }) {
+    const e = estado;
+    e.anuncios ||= [];
+    e.pedidos ||= [];
+    e.seq ||= 1;
+    const iso = () => new Date(agora()).toISOString();
+    const achar2 = (ext, v = "") => e.anuncios.find((a) => a.ext_id === ext && (a.var_id || "") === (v || ""));
+    const copia2 = (x) => JSON.parse(JSON.stringify(x));
+    const conferir = (c) => {
+      if (e.fora_do_ar) throw new ErroCanal("temporario", `${nome} não respondeu. O sistema tenta de novo sozinho.`);
+      if (!c.access_token) throw new ErroCanal("reconectar", "Autorize a conta de novo.", { token: true });
+    };
+    return {
+      canal,
+      nome,
+      estado: e,
+      async linkAutorizacao() {
+        return { url: "#teste" };
+      },
+      async concluir() {
+        return { access_token: "teste", refresh_token: "teste", expira: new Date(agora() + 9e9).toISOString(), loja_id: canal + "-1", nome_loja: nome, pode_escrever: true };
+      },
+      async renovar() {
+        return { access_token: "teste", refresh_token: "teste", expira: new Date(agora() + 9e9).toISOString() };
+      },
+      async anuncios(c) {
+        await espera();
+        conferir(c);
+        return copia2(e.anuncios);
+      },
+      async anuncio(c, ext) {
+        await espera();
+        conferir(c);
+        return copia2(e.anuncios.filter((a) => a.ext_id === ext));
+      },
+      async varios(c, exts) {
+        await espera();
+        conferir(c);
+        return copia2(e.anuncios.filter((a) => exts.includes(a.ext_id)));
+      },
+      async mudarQtd(c, a, qtd) {
+        await espera();
+        conferir(c);
+        const x = achar2(a.ext_id, a.var_id);
+        if (!x) throw new ErroCanal("recusado", "Esse anúncio não existe mais.");
+        if (x.logistica === "full") throw new ErroCanal("recusado", "Este anúncio está no Full.");
+        x.qtd = qtd;
+        if (x.status !== "revisao") x.status = qtd ? "ativo" : "pausado";
+        return { qtd };
+      },
+      async pedidosDesde(c, ms) {
+        await espera();
+        conferir(c);
+        return copia2(e.pedidos.filter((p) => p.versao >= ms));
+      },
+      async pedido(c, id) {
+        await espera();
+        conferir(c);
+        return copia2(e.pedidos.find((p) => p.ext_id === id) || null);
+      },
+      lerAviso(b) {
+        return b?.loja ? { loja: b.loja, pedido: b.pedido || null, anuncio: b.anuncio || null, tudo: !b.pedido && !b.anuncio } : null;
+      },
+      // ---------------- o que o comprador faria
+      vender(itens, { full = null } = {}) {
+        const linhas = itens.map((i) => ({ a: achar2(i.ext_id, i.var_id), qtd: i.qtd }));
+        for (const l of linhas) if (!l.a || l.a.qtd < l.qtd) throw new ErroCanal("recusado", `O anúncio só mostra ${l.a?.qtd ?? 0}. O comprador não consegue levar mais que isso.`);
+        for (const l of linhas) {
+          l.a.qtd -= l.qtd;
+          if (!l.a.qtd) l.a.status = "pausado";
+        }
+        const p = {
+          ext_id: `${canal === "ml" ? "20000" : "26"}${String(1e5 + e.seq++)}`,
+          data: iso(),
+          versao: agora(),
+          cancelado: false,
+          despachado: false,
+          devolvido: false,
+          full: full ?? linhas.every((l) => l.a.logistica === "full"),
+          itens: linhas.map((l) => ({ ext_id: l.a.ext_id, var_id: l.a.var_id || "", sku: l.a.sku || null, titulo: l.a.titulo, qtd: l.qtd }))
+        };
+        e.pedidos.push(p);
+        return copia2(p);
+      },
+      mudarPedido(id, campos) {
+        const p = e.pedidos.find((x) => x.ext_id === id);
+        if (!p) throw new ErroCanal("recusado", "Pedido não encontrado.");
+        const cancelando = campos.cancelado && !p.cancelado;
+        Object.assign(p, campos, { versao: Math.max(agora(), p.versao + 1) });
+        if (cancelando && !p.despachado) devolverDepois(() => {
+          for (const i of p.itens) {
+            const a = achar2(i.ext_id, i.var_id);
+            if (a) {
+              a.qtd += i.qtd;
+              if (a.status === "pausado") a.status = "ativo";
+            }
+          }
+        });
+        return copia2(p);
+      }
+    };
+  }
+
+  // fonte/exemplo.js
+  var GAVETA = "estoque-central-teste-5";
+  var DIA2 = 864e5;
+  var PRODUTOS = [
+    { sku: "POTE-1L", nome: "Pote hermético 1 L", custo: 11.9, minimo: 10, local: "A1", fica: 44, ean: "7890000000017" },
+    { sku: "POTE-500", nome: "Pote hermético 500 ml", custo: 8.4, minimo: 10, local: "A1", fica: 61, ean: "7890000000024" },
+    { sku: "GAR-750", nome: "Garrafa térmica 750 ml", custo: 32.5, minimo: 6, local: "A2", fica: 27, ean: "7890000000031" },
+    { sku: "ORG-GAV", nome: "Organizador de gaveta com 6 divisórias", custo: 14.2, minimo: 8, local: "B1", fica: 24, ean: "7890000000048" },
+    { sku: "QC-FAZ", nome: "Quebra-cabeça de madeira Fazenda, 24 peças", custo: 16.8, minimo: 5, local: "C1", fica: 19, ean: "7890000000055" },
+    { sku: "MEM-ANI", nome: "Jogo da memória Animais, madeira", custo: 15.1, minimo: 5, local: "C1", fica: 0, ean: "7890000000062" },
+    { sku: "LUM-LED", nome: "Luminária de mesa LED dobrável", custo: 27.9, minimo: 4, local: "B3", fica: 3, ean: "7890000000079" },
+    { sku: "ESC-TRIO", nome: "Escova multiuso, jogo com 3", custo: 6.3, minimo: 12, local: "B2", fica: 10, ean: "7890000000086" }
+  ];
+  var ANUNCIOS = [
+    ["ml", "MLB4100000001", "POTE-1L", "Pote Hermético 1 Litro Vedação 4 Travas", 5],
+    ["shopee", "22100000001", "POTE-1L", "Pote Hermético 1L Tampa 4 Travas Vedação Total", 7],
+    ["ml", "MLB4100000002", "POTE-500", "Pote Hermético 500 ml Marmita Vedada", 4],
+    ["shopee", "22100000002", "POTE-500", "Pote Hermético 500ml Marmita Fitness", 9],
+    ["ml", "MLB4100000003", "KIT-POTES", "Kit 4 Potes Herméticos 2 Grandes 2 Médios", 4],
+    ["shopee", "22100000003", "KIT-POTES", "Kit 4 Potes Herméticos Cozinha Organizada", 3],
+    ["ml", "MLB4100000004", "GAR-750", "Garrafa Térmica Inox 750 ml", 5],
+    ["ml", "MLB4100000005", "GAR-750", "Garrafa Térmica Inox 750 ml Full", 6, true],
+    ["shopee", "22100000004", "GAR-750", "Garrafa Térmica 750ml Inox Quente e Frio", 4],
+    ["ml", "MLB4100000006", "ORG-GAV", "Organizador De Gaveta 6 Divisórias", 4],
+    ["shopee", "22100000005", "ORG-GAV", "Organizador de Gaveta Colmeia 6 Divisórias", 5],
+    ["ml", "MLB4100000007", "QC-FAZ", "Quebra-cabeça Madeira Fazenda 24 Peças", 5],
+    ["shopee", "22100000006", "QC-FAZ", "Quebra Cabeça Infantil Madeira Fazendinha", 3],
+    ["ml", "MLB4100000008", "MEM-ANI", "Jogo Da Memória Animais Madeira", 3],
+    ["shopee", "22100000007", "MEM-ANI", "Jogo da Memória Bichos em Madeira", 3],
+    ["ml", "MLB4100000009", "LUM-LED", "Luminária De Mesa Led Dobrável Usb", 3],
+    ["shopee", "22100000008", "ESC-TRIO", "Kit 3 Escovas de Limpeza Multiuso", 6]
+  ];
+  async function criarTeste({ guardar = true } = {}) {
+    let relogio = null, lento = false;
+    const agora = () => relogio ?? Date.now();
+    const espera = () => lento ? new Promise((r) => setTimeout(r, 420 + Math.random() * 380)) : Promise.resolve();
+    const ler = () => {
+      try {
+        return JSON.parse(localStorage.getItem(GAVETA));
+      } catch {
+        return null;
+      }
+    };
+    const salvo = guardar ? ler() : null;
+    const banco = criarMemoria(salvo?.banco || null), estados = salvo?.lojas || { ml: {}, shopee: {} };
+    const lojas = { ml: criarLojaTeste({ canal: "ml", nome: "Mercado Livre", estado: estados.ml, agora, espera }), shopee: criarLojaTeste({ canal: "shopee", nome: "Shopee", estado: estados.shopee, agora, espera }) };
+    const motor = criarMotor({ agora }), sincronia = criarSincronia({ banco, motor, canais: lojas, agora });
+    const acoes = criarAcoes({ banco, motor, sincronia, canais: lojas, agora, depois: (fn) => fn(), enderecos: {} });
+    const gravar = () => {
+      if (guardar) try {
+        localStorage.setItem(GAVETA, JSON.stringify({ banco: banco.dados, lojas: estados }));
+      } catch {
+      }
+    };
+    const quem = { nome: "Você" };
+    if (!salvo) {
+      await povoar();
+      gravar();
+    }
+    lento = true;
+    async function povoar() {
+      let s = 20270;
+      const sorte = () => (s = s * 1664525 + 1013904223 >>> 0) / 4294967296, hoje = Date.now(), HORA3 = 36e5;
+      const pesos = ANUNCIOS.flatMap((a) => Array(a[4]).fill(a)), dia0 = Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(hoje)) + "T00:00:00-03:00"), inicioDoDia = (d) => dia0 - (30 - d) * DIA2;
+      const vendas = [];
+      for (let d = 0; d <= 30; d++) {
+        const dia = inicioDoDia(d), semana = new Date(dia + 12 * HORA3).getUTCDay(), n = Math.round(2 + sorte() * 4 + (semana === 0 || semana === 1 ? 2 : 0) + d / 15);
+        vendas.push(Array.from({ length: n }, () => {
+          const [site, ext, sku, , , full] = pesos[Math.floor(sorte() * pesos.length)];
+          return { t: Math.floor(dia + (8 + sorte() * 14) * HORA3), site, ext, sku, full, qtd: sorte() < 0.86 ? 1 : 2 };
+        }).filter((v) => v.t < hoje - 25 * 6e4).sort((a, b) => a.t - b.t));
+      }
+      const sai = (sku, de, ate) => vendas.slice(de, ate).flat().filter((v) => !v.full).reduce((t, v) => t + (v.sku === sku ? v.qtd : v.sku === "KIT-POTES" && sku.startsWith("POTE") ? 2 * v.qtd : 0), 0);
+      const compras = { 12: { "POTE-1L": 48, "POTE-500": 60, "GAR-750": 24 }, 21: { "ORG-GAV": 24, "QC-FAZ": 20, "ESC-TRIO": 12 } }, comeco = {}, avulsas = { "POTE-500": 1, "ORG-GAV": 2, "QC-FAZ": 1 };
+      for (const p of PRODUTOS) {
+        const dia = Object.keys(compras).find((d) => compras[d][p.sku]), total = p.fica + sai(p.sku, 0, 31) + (avulsas[p.sku] || 0), antes = dia ? sai(p.sku, 0, Number(dia)) + 3 : 0;
+        comeco[p.sku] = dia ? Math.max(antes, total - compras[dia][p.sku]) : total;
+        if (dia) compras[dia][p.sku] = total - comeco[p.sku];
+      }
+      relogio = hoje - 34 * DIA2;
+      const id = {};
+      for (const p of PRODUTOS) id[p.sku] = (await acoes.produto_salvar({ ...p, saldo_inicial: comeco[p.sku] }, quem)).produto.id;
+      id["KIT-POTES"] = (await acoes.produto_salvar({ sku: "KIT-POTES", nome: "Kit 4 potes herméticos", tipo: "kit", minimo: 3, itens: [{ componente_id: id["POTE-1L"], qtd: 2 }, { componente_id: id["POTE-500"], qtd: 2 }] }, quem)).produto.id;
+      for (const [site, ext, sku, titulo, , full] of ANUNCIOS) estados[site].anuncios.push({ ext_id: ext, var_id: "", titulo, sku, qtd: full ? 60 : 500, status: "ativo", logistica: full ? "full" : "propria", preco: Math.round((PRODUTOS.find((p) => p.sku === sku)?.custo || 38) * 2.6) + 0.9 });
+      estados.shopee.anuncios.push({ ext_id: "22100000009", var_id: "", titulo: "Garrafa Térmica 750ml Promoção Volta às Aulas", sku: null, qtd: 5, status: "ativo", logistica: "propria", preco: 79.9 });
+      const conta = {};
+      for (const [canal, apelido] of [["ml", "Mercado Livre"], ["shopee", "Shopee"]]) {
+        conta[canal] = (await acoes.conta_salvar({ canal, apelido, app_id: "123456789", app_secret: "chave-de-teste" }, quem)).id;
+        await banco.transacao((t) => t.altera("contas", conta[canal], { access_token: "teste", refresh_token: "teste", expira: new Date(hoje + 3650 * DIA2).toISOString(), loja_id: canal + "-1", nome_loja: "Loja de exemplo", desde: new Date(relogio).toISOString(), modo: "ativo", chave_em: new Date(hoje).toISOString() }));
+        await sincronia.lerAnuncios(conta[canal]);
+      }
+      await sincronia.enviarTodas();
+      const passar = async (site, ped, campos) => {
+        lojas[site].mudarPedido(ped.ext_id, campos);
+        await sincronia.aviso(site, { loja: site + "-1", pedido: ped.ext_id });
+      };
+      const vender = async (site, ext, qtd) => {
+        const p = lojas[site].vender([{ ext_id: ext, qtd }]);
+        await sincronia.aviso(site, { loja: site + "-1", pedido: p.ext_id });
+        return p;
+      };
+      for (let d = 0; d <= 30; d++) {
+        const dia = inicioDoDia(d);
+        if (compras[d]) {
+          relogio = dia + 7.5 * HORA3;
+          await acoes.movimentar({ tipo: "entrada", motivo: `Compra: NF ${4100 + d}`, itens: Object.entries(compras[d]).filter((x) => x[1] > 0).map(([sku, qtd]) => ({ produto_id: id[sku], qtd, custo: PRODUTOS.find((p) => p.sku === sku).custo })) }, quem);
+        }
+        for (const v of vendas[d]) {
+          relogio = v.t;
+          const p = await vender(v.site, v.ext, v.qtd);
+          if (d < 29) {
+            relogio += 6e4;
+            await passar(v.site, p, { despachado: true });
+          }
+        }
+        if (d === 28) {
+          relogio = dia + 22.3 * HORA3;
+          await acoes.movimentar({ tipo: "perda", motivo: "Tampa quebrada na embalagem", itens: [{ produto_id: id["POTE-500"], qtd: 1 }] }, quem);
+        }
+        if (d === 29) {
+          relogio = dia + 22.4 * HORA3;
+          const volta = await vender("ml", "MLB4100000007", 1);
+          relogio += 6e4;
+          await passar("ml", volta, { despachado: true });
+          relogio += 6e4;
+          await passar("ml", volta, { cancelado: true });
+          relogio = dia + 22.6 * HORA3;
+          await acoes.movimentar({ tipo: "saida", motivo: "Venda fora dos sites", itens: [{ produto_id: id["ORG-GAV"], qtd: 2 }] }, quem);
+        }
+      }
+      relogio = null;
+      for (const c of Object.values(conta)) await sincronia.rodar(c);
+    }
+    async function pedir(acao, dados = {}) {
+      if (!Object.hasOwn(acoes, acao)) throw Object.assign(new Error("Isso só funciona no sistema de verdade, não no teste."), { publico: true });
+      const r = await acoes[acao](dados, quem);
+      if (acao !== "tudo") gravar();
+      return JSON.parse(JSON.stringify(r ?? null));
+    }
+    const siteDe = async (contaId) => (await banco.transacao((t) => t.acha("contas", { id: contaId }))).canal;
+    return {
+      teste: true,
+      pedir,
+      async vender(anuncio, qtd, aoVender) {
+        const site = await siteDe(anuncio.conta_id), p = lojas[site].vender([{ ext_id: anuncio.ext_id, var_id: anuncio.var_id, qtd }]);
+        aoVender?.();
+        await espera();
+        await sincronia.aviso(site, { loja: site + "-1", pedido: p.ext_id });
+        gravar();
+        return { site, pedido: p.ext_id };
+      },
+      async cancelar({ site, pedido }, despachado) {
+        if (despachado) {
+          lojas[site].mudarPedido(pedido, { despachado: true });
+          await sincronia.aviso(site, { loja: site + "-1", pedido });
+        }
+        lojas[site].mudarPedido(pedido, { cancelado: true });
+        await sincronia.aviso(site, { loja: site + "-1", pedido });
+        gravar();
+      },
+      qtdNoSite(site, ext, v = "") {
+        return lojas[site].estado.anuncios.find((a) => a.ext_id === ext && (a.var_id || "") === v)?.qtd;
+      },
+      recomecar() {
+        try {
+          localStorage.removeItem(GAVETA);
+        } catch {
+        }
+      }
+    };
+  }
+
+  // fonte/tela.js
+  var CFG = { servidor: "https://xswovkooymcarbmhjrhr.supabase.co/functions/v1/estoque", so_teste: false, versao: "2612301803" };
+  var DIA3 = 864e5;
+  var $ = (s, r = document) => r.querySelector(s);
+  var $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  var NOMES = { ml: "Mercado Livre", shopee: "Shopee", fora: "Fora dos sites" };
+  var CURTO = { ml: "ML", shopee: "Shopee" };
+  var E = { porta: null, d: null, aba: "inicio", filtro: { q: "", tipo: "todos" }, mov: novoMov("entrada"), dias: null, folha: null, vistos: /* @__PURE__ */ new Map(), ultima: 0 };
+  function novoMov(tipo) {
+    return { tipo, linhas: [], q: "", motivo: "", como: tipo === "entrada" ? "compra" : "venda", descontar: true };
+  }
+  function criarRemoto(base) {
+    const GAVETA2 = "estoque-central-acesso";
+    let chave = null;
+    try {
+      chave = localStorage.getItem(GAVETA2);
+    } catch {
+    }
+    const guardar = (c) => {
+      chave = c;
+      try {
+        c ? localStorage.setItem(GAVETA2, c) : localStorage.removeItem(GAVETA2);
+      } catch {
+      }
+    };
+    async function pedir(acao, dados = {}) {
+      let r, j;
+      try {
+        r = await fetch(base, { method: "POST", headers: { "Content-Type": "application/json", ...chave ? { "x-aparelho": chave } : {} }, body: JSON.stringify({ acao, dados }) });
+      } catch {
+        throw falha("Sem conexão agora. Nada foi salvo; tente de novo.", { rede: true });
+      }
+      try {
+        j = await r.json();
+      } catch {
+        throw falha("O servidor não respondeu direito. Tente de novo.", { rede: true });
+      }
+      if (r.status === 401 && j.entrar) {
+        guardar(null);
+        telaDeEntrada("Este aparelho precisa entrar de novo.");
+        throw falha(j.erro, { calado: true });
+      }
+      if (j.erro) throw falha(j.erro, { campo: j.campo, tipo: j.tipo });
+      return j.dados;
+    }
+    return { teste: false, pedir, tem: () => !!chave, async entrar(acao, d) {
+      guardar((await pedir(acao, d)).chave);
+    }, async sair() {
+      try {
+        await pedir("sair");
+      } finally {
+        guardar(null);
+      }
+    } };
+  }
+  var falha = (m, x = {}) => Object.assign(new Error(m), { publico: true }, x);
+  function preparar(d) {
+    d.porId = new Map(d.produtos.map((p) => [p.id, p]));
+    d.conta = new Map(d.contas.map((c) => [c.id, c]));
+    d.kits = new Set(d.kit_itens.map((k) => k.kit_id));
+    const doProduto = /* @__PURE__ */ new Map();
+    for (const a of d.anuncios) if (a.produto_id && a.status !== "fechado") (doProduto.get(a.produto_id) || doProduto.set(a.produto_id, []).get(a.produto_id)).push(a);
+    const ordem = { ml: 0, shopee: 1 };
+    for (const p of d.produtos) {
+      p.disp = disponivel(p, d.porId, d.kit_itens, d.ajustes);
+      p.reserva_real = p.tipo === "kit" ? 0 : reservaDe(p, d.ajustes);
+      p.anuncios = (doProduto.get(p.id) || []).sort((a, b) => (ordem[d.conta.get(a.conta_id)?.canal] ?? 9) - (ordem[d.conta.get(b.conta_id)?.canal] ?? 9) || (a.logistica === "full") - (b.logistica === "full"));
+      p.v = d.vendas[p.id] || { d7: 0, d30: 0 };
+      p.separar = d.separar[p.id] || 0;
+      p.mostra = p.tipo === "kit" ? p.disp : p.saldo;
+      p.estado = !p.ativo ? "" : p.saldo < 0 || p.disp <= 0 && (p.anuncios.length || p.v.d30) ? "critico" : p.mostra <= p.minimo && p.minimo > 0 ? "pendente" : p.disp <= 0 ? "pendente" : "ok";
+      const janela = Math.min(30, Math.max(7, Math.ceil((Date.now() - Date.parse(p.criado)) / DIA3)));
+      p.media = p.v.d30 / janela;
+      p.dura = p.media > 0 ? Math.floor(Math.max(0, p.mostra) / p.media) : null;
+    }
+    for (const a of d.anuncios) a.sit = situacao(a, d);
+    d.ativos = d.produtos.filter((p) => p.ativo);
+    d.soltos = d.anuncios.filter((a) => !a.produto_id && !a.ignorar && a.status !== "fechado" && d.conta.get(a.conta_id)?.ligada);
+    return d;
+  }
+  function situacao(a, d) {
+    const c = d.conta.get(a.conta_id), p = a.produto_id && d.porId.get(a.produto_id), n = a.logistica === "full" ? a.qtd_full : a.qtd_site, para = p ? qtdDoAnuncio(a, p.disp) : null;
+    if (!c?.ligada) return { cor: "", txt: "conta desligada", n, para };
+    if (a.logistica === "full") return { cor: "", txt: "no Full, controlado pelo site", n, full: true };
+    if (!p) return { cor: "", txt: "sem produto", n };
+    if (a.erro) return { cor: "critico", txt: a.erro, n, para };
+    if (a.status === "revisao") return { cor: "pendente", txt: "em revisão no site, não recebe mudança", n, para };
+    if (c.erro_tipo === "reconectar" || c.erro_tipo === "chave" || c.freio) return { cor: "critico", txt: c.freio ? "envio parado, esperando você confirmar" : "envio parado, a conta precisa de você", n, para };
+    const certo = n === para && !incerto(a);
+    if (c.modo !== "ativo") return { cor: certo ? "ok" : "", txt: certo ? "igual ao estoque" : "só observando", n, para, observa: true };
+    return certo ? { cor: "ok", txt: n === 0 ? "zerado, o site pausa sozinho" : "igual ao estoque", n, para } : { cor: "pendente", txt: "atualizando", n, para };
+  }
+  var nomeConta = (c) => E.d.contas.filter((x) => x.canal === c.canal).length > 1 ? c.apelido : NOMES[c.canal];
+  var curto = (c) => E.d.contas.filter((x) => x.canal === c.canal).length > 1 ? c.apelido : CURTO[c.canal];
+  var tituloAnuncio = (a) => a.variacao ? `${a.titulo} (${a.variacao})` : a.titulo;
+  function pendencias(d) {
+    const l = [], p = (cor, titulo, texto, botao, a, extra = {}) => l.push({ cor, titulo, texto, botao, a, ...extra });
+    for (const c of d.contas) {
+      if (c.ligada && ["reconectar", "chave", "ip"].includes(c.erro_tipo)) p("critico", `${nomeConta(c)} parou de receber o estoque`, c.erro, "Resolver", "abrir-conta", { id: c.id });
+      else if (c.ligada && c.erro) p("pendente", `${nomeConta(c)} com problema`, c.erro, "Ver", "abrir-conta", { id: c.id });
+      if (c.freio) p("critico", `${pl(c.freio, "anúncio iria", "anúncios iriam")} a zero de uma vez`, `O envio para ${nomeConta(c)} parou até você confirmar.`, "Conferir", "previa", { id: c.id });
+      const meses = c.canal === "shopee" && c.ligada && c.chave_em ? Math.floor((Date.parse(c.chave_em) + 180 * DIA3 - Date.now()) / DIA3) : 999, vence = c.vence && c.ligada ? Math.floor((Date.parse(c.vence) - Date.now()) / DIA3) : 999;
+      if (meses <= 20) p(meses < 4 ? "critico" : "pendente", "A chave da Shopee está vencendo", meses > 0 ? `Faltam ${pl(meses, "dia", "dias")}. Gere outra no painel da Shopee e cole aqui.` : "Gere outra no painel da Shopee e cole aqui.", "Trocar", "abrir-conta", { id: c.id });
+      if (vence <= 15) p(vence < 4 ? "critico" : "pendente", "A autorização da loja está vencendo", `Autorize ${nomeConta(c)} de novo para não parar.`, "Autorizar", "abrir-conta", { id: c.id });
+    }
+    const erros = d.anuncios.filter((a) => a.sit.cor === "critico" && a.erro);
+    if (erros.length) p("critico", `${pl(erros.length, "anúncio não aceitou", "anúncios não aceitaram")} a quantidade`, erros[0].erro, "Ver", "abrir-produto", { id: erros[0].produto_id });
+    const neg = d.ativos.filter((x) => x.saldo < 0);
+    if (neg.length) p("critico", `${pl(neg.length, "produto está", "produtos estão")} com saldo negativo`, `${neg[0].nome}: vendeu mais do que havia. Conte e acerte.`, "Contar", "contar", { id: neg[0].id });
+    if (d.sem_vinculo.length) p("critico", `${pl(d.sem_vinculo.length, "venda ainda não baixou", "vendas ainda não baixaram")} o estoque`, "O anúncio não está ligado a nenhum produto.", "Ligar", "ir-soltos");
+    if (d.a_conferir.length) p("pendente", `${pl(d.a_conferir.length, "pedido cancelado", "pedidos cancelados")} depois do envio`, "A mercadoria voltou? Confira antes de contar com ela.", "Conferir", "devolucoes");
+    const comprar = d.ativos.filter((x) => x.tipo === "simples" && (x.estado === "critico" || x.minimo > 0 && x.saldo <= x.minimo) && x.saldo >= 0);
+    if (comprar.length) p(comprar.some((x) => x.saldo <= 0) ? "critico" : "pendente", `${pl(comprar.length, "produto precisa", "produtos precisam")} de reposição`, comprar.slice(0, 3).map((x) => x.nome.split(",")[0]).join(", ") + (comprar.length > 3 ? "…" : ""), "Comprar", "ir", { aba: "comprar" });
+    if (d.soltos.length && !d.sem_vinculo.length) p("info", `${pl(d.soltos.length, "anúncio sem", "anúncios sem")} produto ligado`, "Enquanto não ligar, a venda dele não baixa o estoque.", "Ligar", "ir-soltos");
+    for (const c of d.contas) if (c.ligada && c.modo !== "ativo" && !c.erro) p("info", `${nomeConta(c)} está só observando`, "O estoque ainda não é enviado para esta loja.", "Ver", "abrir-conta", { id: c.id });
+    return l.sort((a, b) => ["critico", "pendente", "info"].indexOf(a.cor) - ["critico", "pendente", "info"].indexOf(b.cor));
+  }
+  function telaInicio(d) {
+    if (!d.produtos.length) return h`<div class="painel vazio"><h2>Comece pelos produtos</h2><p>Cadastre um a um, cole uma planilha ou ligue uma loja e crie os produtos a partir dos anúncios.</p>
+    <div class="linha quebra" style="justify-content:center"><button class="btn forte" data-a="novo-produto">Cadastrar produto</button><button class="btn" data-a="colar">Colar planilha</button><button class="btn" data-a="ir" data-aba="canais">Ligar uma loja</button></div></div>`;
+    const pend = pendencias(d), simples = d.ativos.filter((p) => p.tipo === "simples"), un = simples.reduce((s, p) => s + Math.max(0, p.saldo), 0), valor = simples.reduce((s, p) => s + Math.max(0, p.saldo) * (p.custo || 0), 0);
+    const semana = d.serie.slice(-7).reduce((s, x) => ({ ml: s.ml + (x.ml || 0), shopee: s.shopee + (x.shopee || 0), fora: s.fora + (x.fora || 0) }), { ml: 0, shopee: 0, fora: 0 }), total = semana.ml + semana.shopee + semana.fora;
+    return h`<header class="cabeca"><h1>${pend.length ? pend.length === 1 ? "Uma coisa precisa de você" : `${pend.length} coisas precisam de você` : "Está tudo em dia"}</h1>
+      <p class="suave peq">${pend.length ? "O resto está em dia." : "Nenhum erro, nenhum produto faltando e todos os anúncios ligados."}</p></header>
+    ${pend.length > 0 && h`<ul class="pendencias" style="margin-bottom:16px">${pend.map((p) => h`<li class="${p.cor}"><div><h3>${p.titulo}</h3><p>${p.texto}</p></div><button class="btn curto" data-a="${p.a}" data-id="${p.id}" data-aba="${p.aba}">${p.botao}</button></li>`)}</ul>`}
+    <dl class="numeros">
+      <div><dt>Em casa</dt><dd data-k="t-un">${n0(un)}<small>un.</small></dd><p>${pl(simples.length, "produto", "produtos")}</p></div>
+      <div><dt>Valor a custo</dt><dd>${reais0(valor)}</dd><p>o que você pagou</p></div>
+      <div><dt>Vendidas em 7 dias</dt><dd data-k="t-7">${n0(total)}<small>un.</small></dd><p>ML ${n0(semana.ml)}, Shopee ${n0(semana.shopee)}${semana.fora ? `, fora ${n0(semana.fora)}` : ""}</p></div>
+      <div><dt>Para enviar</dt><dd data-k="t-env">${n0(d.a_enviar)}<small>${d.a_enviar === 1 ? "pedido" : "pedidos"}</small></dd><p>vendidos, ainda com você</p></div>
+    </dl>
+    <div class="colunas"><section class="painel"><header><h2>Últimos movimentos</h2></header>${fatos(d, d.movimentos.slice(0, 7))}</section>
+      <div class="empilha" style="gap:16px"><section class="painel"><header><h2>Unidades vendidas por dia</h2></header><div class="corpo empilha">${grafico(d.serie)}</div></section>${lideres(d)}</div></div>`;
+  }
+  function lideres(d) {
+    const l = d.ativos.filter((p) => p.tipo === "simples" && p.v.d30 > 0).sort((a, b) => b.v.d30 - a.v.d30).slice(0, 5);
+    if (l.length < 2) return "";
+    return h`<section class="painel"><header><h2>Mais vendidos em 30 dias</h2></header><ul class="lideres">${l.map((p) => h`<li><span>${p.nome}</span><span class="dado">${n0(p.v.d30)}</span><span class="trilho"><i style="width:${Math.round(p.v.d30 / l[0].v.d30 * 100)}%"></i></span></li>`)}</ul></section>`;
+  }
+  function fatos(d, movimentos, comProduto = true) {
+    if (!movimentos.length) return h`<p class="corpo suave peq">Nenhum movimento ainda.</p>`;
+    const envios = d.registro.filter((r) => r.tipo === "envio"), usados = /* @__PURE__ */ new Set();
+    return h`<ul class="fatos">${movimentos.map((m) => {
+      const p = d.porId.get(m.produto_id), c = m.conta_id && d.conta.get(m.conta_id), t = Date.parse(m.em), kits = d.kit_itens.filter((k) => k.componente_id === m.produto_id).map((k) => k.kit_id);
+      const rastro = envios.filter((r) => !usados.has(r.id) && (r.produto_id === m.produto_id || kits.includes(r.produto_id)) && Date.parse(r.em) >= t - 500 && Date.parse(r.em) < t + 6e4).reverse();
+      rastro.forEach((r) => usados.add(r.id));
+      const doProduto = rastro.filter((r) => r.produto_id === m.produto_id);
+      const nota = m.tipo === "venda" || m.tipo === "cancelamento" ? null : m.motivo;
+      return h`<li><div><span class="peq"><b>${TIPOS[m.tipo]}</b>${c && h` · ${nomeConta(c)}`}</span><div class="oque">${comProduto ? p?.nome : null}${comProduto && nota ? " · " : ""}${nota}</div></div><div class="qtd">${sinal(m.qtd)}</div>
+      <div class="rastro"><time datetime="${m.em}">${quando(m.em)}</time><span>em casa ${n0(m.saldo_depois)}</span>${doProduto.map((r) => h`<span>${curto(d.conta.get(r.conta_id))} ${r.de === null ? "" : `${n0(r.de)} → `}${n0(r.para)}</span>`)}${m.por && m.por !== d.eu?.nome && h`<span>por ${m.por}</span>`}</div></li>`;
+    })}</ul>`;
+  }
+  function grafico(serie) {
+    const L = 640, A = 150, base = A - 20, topo = 8, max = Math.max(4, ...serie.map((x) => (x.ml || 0) + (x.shopee || 0) + (x.fora || 0))), passo2 = max <= 6 ? 2 : max <= 14 ? 5 : max <= 30 ? 10 : Math.ceil(max / 30) * 10, teto = Math.ceil(max / passo2) * passo2;
+    const esq = 26, larg = (L - esq) / serie.length, b = Math.min(24, larg * 0.62), y = (v) => base - v / teto * (base - topo);
+    const linhas = [];
+    for (let v = 0; v <= teto; v += passo2) linhas.push(v);
+    const temFora = serie.some((x) => x.fora);
+    return h`<div class="legenda"><span><i class="s1"></i>Mercado Livre</span><span><i class="s2"></i>Shopee</span>${temFora && h`<span><i class="s3"></i>Fora dos sites</span>`}</div>
+    <div class="barras" data-barras><svg viewBox="0 0 ${L} ${A}" preserveAspectRatio="none" role="img" aria-label="Unidades vendidas por dia nos últimos 30 dias. Os números estão na tabela logo abaixo.">
+      ${linhas.map((v) => h`<line class="eixo" x1="${esq}" x2="${L}" y1="${y(v)}" y2="${y(v)}" vector-effect="non-scaling-stroke"/>`)}
+      ${serie.map((x, i) => {
+      let ac = 0;
+      const cx = esq + larg * i + (larg - b) / 2, partes = [["s1", x.ml || 0], ["s2", x.shopee || 0], ["s3", x.fora || 0]].filter((p) => p[1]);
+      return h`${partes.map(([c, v], n) => {
+        const y0 = y(ac);
+        ac += v;
+        const y1 = y(ac) + (n < partes.length - 1 ? 2 : 0), r = n === partes.length - 1 ? 3 : 0, alt = Math.max(1, y0 - y1);
+        return h`<path class="${c}" d="M${cx} ${y0}V${y0 - alt + r}Q${cx} ${y0 - alt} ${cx + r} ${y0 - alt}H${cx + b - r}Q${cx + b} ${y0 - alt} ${cx + b} ${y0 - alt + r}V${y0}z"/>`;
+      })}<rect class="alvo" data-i="${i}" x="${esq + larg * i}" y="0" width="${larg}" height="${base}"/>`;
+    })}</svg>
+      <div class="rotulos" aria-hidden="true">${linhas.map((v) => h`<span class="dado" style="position:absolute;left:0;top:calc(${y(v) / A * 100}% - 9px);font-size:12px;color:var(--tinta-3)">${v}</span>`)}${[0, 7, 14, 21, 29].map((i) => h`<span class="dado" style="position:absolute;bottom:-2px;left:${(esq + larg * (i + 0.5)) / L * 100}%;transform:translateX(${i === 29 ? "-88%" : "-50%"});font-size:12px;color:var(--tinta-3)">${diaCurto(serie[i].dia)}</span>`)}</div></div>
+    <details class="peq"><summary class="suave">Ver em tabela</summary><div style="overflow-x:auto;max-height:240px"><table style="width:100%;border-collapse:collapse;margin-top:8px" class="dado"><thead><tr>${["Dia", "ML", "Shopee", "Fora"].map((t) => h`<th style="text-align:right;padding:4px 6px;font-weight:600">${t}</th>`)}</tr></thead><tbody>${[...serie].reverse().map((x) => h`<tr>${[diaCurto(x.dia), x.ml || 0, x.shopee || 0, x.fora || 0].map((v) => h`<td style="text-align:right;padding:4px 6px;border-top:1px solid var(--linha)">${v}</td>`)}</tr>`)}</tbody></table></div></details>`;
+  }
+  var FILTROS = { todos: ["Todos", (p) => p.ativo], baixo: ["No mínimo", (p) => p.ativo && p.minimo > 0 && p.mostra <= p.minimo], zerado: ["Zerados", (p) => p.ativo && p.disp <= 0], kit: ["Kits", (p) => p.ativo && p.tipo === "kit"], semsite: ["Sem anúncio", (p) => p.ativo && !p.anuncios.length], arquivo: ["Arquivados", (p) => !p.ativo] };
+  function achar(d, q, lista = d.ativos) {
+    const t = semAcento(q).trim();
+    if (!t) return lista;
+    const partes = t.split(/\s+/);
+    return lista.filter((p) => {
+      const s = semAcento(`${p.nome} ${p.sku} ${p.ean || ""} ${p.local || ""} ${p.fornecedor || ""}`);
+      return partes.every((x) => s.includes(x));
+    });
+  }
+  function telaProdutos(d) {
+    return h`<header class="linha espalha" style="margin-bottom:12px"><h1>Produtos</h1><div class="linha"><button class="btn so" data-a="colar" aria-label="Colar de uma planilha" title="Colar de uma planilha">${ic("copiar")}</button><button class="btn forte" data-a="novo-produto">${ic("mais")}Novo</button></div></header>
+    <div class="empilha"><div class="linha"><div class="busca" style="flex:1">${ic("busca")}<input class="entra" id="q-produtos" type="search" placeholder="Nome, código ou prateleira" aria-label="Procurar produto" value="${E.filtro.q}" autocomplete="off"></div>${botaoCamera("camera-produtos")}</div>
+    <div class="escolhas" role="group" aria-label="Mostrar">${Object.entries(FILTROS).map(([k, [nome, f]]) => {
+      const n = d.produtos.filter(f).length;
+      return (n > 0 || k === "todos" || k === E.filtro.tipo) && h`<button data-a="filtrar" data-tipo="${k}" aria-pressed="${E.filtro.tipo === k}">${nome}<b>${n}</b></button>`;
+    })}</div>
+    <div id="quadro">${quadro(d)}</div></div>`;
+  }
+  function quadro(d) {
+    const l = achar(d, E.filtro.q, d.produtos.filter(FILTROS[E.filtro.tipo][1]));
+    if (!l.length) return h`<div class="painel vazio"><h2>Nada por aqui</h2><p>${E.filtro.q ? `Nenhum produto com "${E.filtro.q}".` : "Nenhum produto nesta lista."}</p></div>`;
+    return h`<div class="quadro"><div class="titulos" aria-hidden="true"><span>Produto</span><span>Em casa</span><span>Nos sites</span><span>30 dias</span></div>${l.slice(0, 300).map((p) => h`<button class="item ${p.estado} ${p.ativo ? "" : "arquivado"}" data-a="abrir-produto" data-id="${p.id}"><span><span class="nome">${p.nome}</span><span class="sku">${p.sku}${p.local && h` · ${p.local}`}</span></span>
+    <span class="casa"><span data-k="p-${p.id}">${n0(p.mostra)}</span><small>${p.tipo === "kit" ? "dá para montar" : "em casa"}</small></span>
+    <span class="sites">${p.anuncios.length ? p.anuncios.map((a) => selo(a)) : h`<span class="fraco">sem anúncio</span>`}</span><span class="giro">${n0(p.v.d30)}</span></button>`)}</div>${l.length > 300 && h`<p class="fraco" style="padding:12px">Mostrando 300 de ${n0(l.length)}. Use a busca para achar os outros.</p>`}`;
+  }
+  function selo(a) {
+    const c = E.d.conta.get(a.conta_id), s = a.sit, muda = s.para !== null && s.para !== void 0 && s.n !== s.para && !s.full;
+    return h`<span class="sinal ${s.cor}" title="${nomeConta(c)}: ${s.txt}">${s.full ? "Full" : curto(c)} <span data-k="a-${a.id}">${s.n === null || s.n === void 0 ? "?" : n0(s.n)}</span>${muda && h` → ${n0(s.para)}`}${s.cor === "ok" && ic("certo")}${s.cor === "critico" && ic("alerta")}</span>`;
+  }
+  var podeLer = () => !CFG.so_teste && "BarcodeDetector" in window && !!navigator.mediaDevices?.getUserMedia;
+  var botaoCamera = (a) => podeLer() && h`<button class="btn so" data-a="${a}" aria-label="Ler código de barras" title="Ler código de barras">${ic("camera")}</button>`;
+  function telaMovimentar(d) {
+    const m = E.mov, un = m.linhas.reduce((s, l) => s + (Number(l.qtd) || 0), 0), n = m.linhas.length, contando = m.tipo === "contagem", temSeparar = contando && m.linhas.some((l) => d.porId.get(l.id)?.separar);
+    return h`<div class="limite empilha"><h1>Movimentar</h1>
+    <div class="trio" role="group" aria-label="Tipo">${[["entrada", "Entrada"], ["saida", "Saída"], ["contagem", "Contagem"]].map(([k, t]) => h`<button data-a="mov-tipo" data-tipo="${k}" aria-pressed="${m.tipo === k}">${t}</button>`)}</div>
+    <p class="suave peq">${{ entrada: "Chegou mercadoria. O custo entra na média do produto.", saida: "Saiu sem ser por um dos sites. Venda do Mercado Livre e da Shopee baixa sozinha.", contagem: "Conte a prateleira e digite o que achou. O sistema lança só a diferença." }[m.tipo]}</p>
+    <div class="linha"><div class="busca" style="flex:1">${ic("busca")}<input class="entra" id="q-mov" type="search" placeholder="Procurar produto" aria-label="Procurar produto" autocomplete="off" value="${m.q}"></div>${botaoCamera("camera-mov")}</div>
+    <div id="sug">${sugestoes(d)}</div>
+    ${n > 0 && h`<ul class="linhas-mov">${m.linhas.map((l) => linhaMov(d, l, m))}</ul>`}
+    ${n > 0 && !contando && h`<div class="grade"><div class="campo"><label for="mov-como">${m.tipo === "entrada" ? "De onde veio" : "Por que saiu"}</label><select class="entra" id="mov-como">${(m.tipo === "entrada" ? [["compra", "Compra"], ["devolucao", "Devolução de cliente"]] : [["venda", "Venda fora dos sites"], ["perda", "Perda ou avaria"], ["uso", "Uso próprio"], ["fornecedor", "Devolvi ao fornecedor"], ["outro", "Outro motivo"]]).map(([k, t]) => h`<option value="${k}" ${m.como === k ? "selected" : ""}>${t}</option>`)}</select></div>
+      <div class="campo"><label for="mov-motivo">${m.tipo === "entrada" ? "Nota ou fornecedor" : "Observação"}</label><input class="entra" id="mov-motivo" maxlength="160" placeholder="opcional" value="${m.motivo}"></div></div>`}
+    ${temSeparar && h`<label class="marca-op recado info faixa"><input type="checkbox" id="mov-descontar" ${m.descontar ? "checked" : ""}><span>Contei também o que já foi vendido e ainda não saiu de casa. <b>Deixe marcado</b> para o sistema descontar essas unidades.</span></label>`}
+    ${n > 0 && h`<div class="fixo"><button class="btn forte cheio" data-a="mov-confirmar">${contando ? `Salvar contagem de ${pl(n, "produto", "produtos")}` : `${m.tipo === "entrada" ? "Dar entrada" : "Dar saída"}: ${pl(un, "unidade", "unidades")}`}</button></div>`}
+    ${!n && !m.q && h`<section class="painel"><header><h2>Lançados à mão</h2></header>${fatosManuais(d)}</section>`}</div>`;
+  }
+  function sugestoes(d) {
+    const m = E.mov;
+    if (!m.q.trim()) return "";
+    const l = achar(d, m.q).filter((p) => !m.linhas.some((x) => x.id === p.id) && !(m.tipo === "contagem" && p.tipo === "kit")).slice(0, 8);
+    return l.length ? h`<div class="sugestoes">${l.map((p) => h`<button data-a="mov-por" data-id="${p.id}"><span><b class="peq">${p.nome}</b><span class="dado fraco" style="display:block">${p.sku}</span></span><span class="dado">${n0(p.mostra)}</span></button>`)}</div>` : h`<p class="recado">Nenhum produto com "${m.q}". <button class="btn leve curto" data-a="novo-produto" data-nome="${m.q}">Cadastrar</button></p>`;
+  }
+  function linhaMov(d, l, m) {
+    const p = d.porId.get(l.id);
+    return h`<li><div><b class="peq">${p.nome}</b><div class="dado fraco">${p.sku} · ${m.tipo === "contagem" ? `o sistema tem ${n0(p.saldo)}${p.separar ? ` e mais ${n0(p.separar)} para enviar` : ""}` : `tem ${n0(p.mostra)}`}</div></div><button class="btn so leve" data-a="mov-tirar" data-id="${p.id}" aria-label="Tirar ${p.nome} da lista">${ic("x")}</button>
+    <div class="linha quebra" style="grid-column:1/-1">${m.tipo === "contagem" ? h`<div class="campo" style="flex:1"><label for="q-${p.id}">Quantas você contou</label><input class="entra num" id="q-${p.id}" data-mov="qtd" data-id="${p.id}" type="number" inputmode="numeric" min="0" value="${l.qtd}"></div>` : h`${passo(`q-${p.id}`, l.qtd, { min: 1, dados: h`data-mov="qtd" data-id="${p.id}"`, rotulo: `Quantidade de ${p.nome}` })}${m.tipo === "entrada" && m.como === "compra" && p.tipo !== "kit" && h`<div class="linha" style="flex:1"><label class="fraco" for="c-${p.id}">custo un.</label><input class="entra num" id="c-${p.id}" data-mov="custo" data-id="${p.id}" inputmode="decimal" placeholder="${p.custo === null ? "R$" : String(p.custo).replace(".", ",")}" value="${l.custo}" style="flex:1"></div>`}`}</div></li>`;
+  }
+  var passo = (id, v, { min = 0, max = 99999, dados = "", rotulo = "Quantidade", nome = "" } = {}) => h`<span class="passo"><button type="button" data-a="passo" data-d="-1" aria-label="Menos">${ic("menos")}</button><input id="${id}" name="${nome}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}" aria-label="${rotulo}" ${dados}><button type="button" data-a="passo" data-d="1" aria-label="Mais">${ic("mais")}</button></span>`;
+  function fatosManuais(d) {
+    const l = d.movimentos.filter((m) => !m.pedido_id && !["venda", "cancelamento"].includes(m.tipo)).slice(0, 8);
+    return fatos(d, l);
+  }
+  function telaCanais(d) {
+    const outros = d.anuncios.filter((a) => a.ignorar && a.status !== "fechado").length;
+    return h`<header class="linha espalha" style="margin-bottom:12px"><h1>Lojas ligadas</h1>${d.contas.length > 0 && h`<button class="btn" data-a="nova-conta">${ic("mais")}Ligar loja</button>`}</header>
+    ${!d.contas.length ? h`<div class="painel vazio"><h2>Nenhuma loja ligada ainda</h2><p>Você liga cada loja uma vez. Depois disso, venda em uma baixa o estoque das outras sozinha.</p><div class="linha quebra" style="justify-content:center"><button class="btn forte" data-a="passo-a-passo" data-canal="ml">Ligar Mercado Livre</button><button class="btn forte" data-a="passo-a-passo" data-canal="shopee">Ligar Shopee</button></div></div>` : h`<div class="colunas duas" style="margin-top:0">${d.contas.map((c) => cartaoConta(d, c))}</div>`}
+    ${d.soltos.length > 0 && h`<section class="painel" id="soltos" style="margin-top:16px"><header><h2>Anúncios sem produto</h2><span class="dado suave">${d.soltos.length}</span></header><ul class="fatos">${d.soltos.slice(0, 60).map((a) => {
+      const v = d.sem_vinculo.filter((p) => p.conta_id === a.conta_id && p.itens.some((i) => i.ext_id === a.ext_id && i.var_id === a.var_id)).length;
+      return h`<li><div><b class="peq">${tituloAnuncio(a)}</b><div class="fraco">${nomeConta(d.conta.get(a.conta_id))} · <span class="dado">${a.sku_site || a.ext_id}</span> · mostra ${n0(a.sit.n ?? 0)}${v > 0 && h` · <b style="color:var(--rubro)">${pl(v, "venda esperando", "vendas esperando")}</b>`}</div></div><button class="btn curto" data-a="ligar" data-id="${a.id}">Ligar</button></li>`;
+    })}</ul>
+      ${d.soltos.length > 1 && h`<div class="corpo" style="border-top:1px solid var(--linha)"><button class="btn cheio" data-a="virar-todos">Criar um produto para cada um</button></div>`}</section>`}
+    ${outros > 0 && h`<p class="fraco" style="margin-top:12px">${pl(outros, "anúncio está fora do controle", "anúncios estão fora do controle")}. <button class="btn leve curto" data-a="ver-ignorados">Ver</button></p>`}`;
+  }
+  function cartaoConta(d, c) {
+    const l = d.anuncios.filter((a) => a.conta_id === c.id && a.status !== "fechado"), ligados = l.filter((a) => a.produto_id), dif = ligados.filter((a) => a.sit.para !== void 0 && a.sit.para !== null && a.sit.n !== a.sit.para && !a.sit.full).length;
+    const cor = !c.ligada ? "" : c.erro || c.freio ? "critico" : c.modo === "ativo" ? "ok" : "info";
+    return h`<section class="painel faixa ${cor}"><header><div><h2>${c.apelido}</h2><span class="fraco">${c.nome_loja || (c.ligada ? NOMES[c.canal] : "falta autorizar")}</span></div><span class="sinal ${cor}">${!c.ligada ? "desligada" : c.erro ? "parada" : c.freio ? "esperando você" : c.modo === "ativo" ? "enviando" : "observando"}</span></header>
+    <div class="corpo empilha">${c.erro && h`<p class="recado critico faixa">${c.erro}</p>`}${c.freio && h`<p class="recado critico faixa">${pl(c.freio, "anúncio iria", "anúncios iriam")} a zero de uma vez. Confira antes de enviar.</p>`}
+      <dl class="ficha"><div><dt>Anúncios ligados</dt><dd class="dado">${n0(ligados.length)} de ${n0(l.length)}</dd></div><div><dt>Última leitura</dt><dd class="dado">${c.lido_ate ? faz(c.lido_ate) : "—"}</dd></div></dl>
+      ${!c.ligada ? h`<button class="btn forte" data-a="abrir-conta" data-id="${c.id}">Autorizar</button>` : c.freio ? h`<button class="btn forte" data-a="previa" data-id="${c.id}">Conferir e decidir</button>` : c.modo !== "ativo" ? h`<p class="suave peq">A ferramenta lê anúncios e vendas, mas não muda nada na loja. ${dif ? `Se ligar o envio, ${pl(dif, "anúncio muda", "anúncios mudam")} de quantidade.` : ""}</p><button class="btn forte" data-a="previa" data-id="${c.id}">Ver o que mudaria</button>` : ""}
+      <div class="linha quebra"><button class="btn curto" data-a="ler-conta" data-id="${c.id}" ${c.ligada ? "" : "disabled"}>Ler agora</button><button class="btn curto" data-a="abrir-conta" data-id="${c.id}">Ajustar</button></div></div></section>`;
+  }
+  function listaCompra(d) {
+    const dias = E.dias ?? d.ajustes.dias_compra;
+    return d.ativos.filter((p) => p.tipo === "simples").map((p) => {
+      const falta = p.media * dias + (p.minimo || 0) - Math.max(0, p.saldo), q = p.media > 0 ? Math.max(0, Math.ceil(falta - 1e-9)) : p.saldo < p.minimo ? p.minimo - Math.max(0, p.saldo) : 0;
+      return { p, q, cor: p.saldo <= 0 || p.dura !== null && p.dura < 7 ? "critico" : p.saldo <= p.minimo || p.dura !== null && p.dura < dias / 2 ? "pendente" : "" };
+    }).filter((x) => x.q > 0).sort((a, b) => (a.p.dura ?? 999) - (b.p.dura ?? 999));
+  }
+  function telaComprar(d) {
+    const dias = E.dias ?? d.ajustes.dias_compra, l = listaCompra(d), total = l.reduce((s, x) => s + x.q * (x.p.custo || 0), 0), semCusto = l.filter((x) => x.p.custo === null).length;
+    return h`<div class="limite empilha"><header class="cabeca" style="margin-bottom:0"><h1>${l.length ? `Comprar ${pl(l.length, "produto", "produtos")}` : "Nada para comprar agora"}</h1><p class="suave peq">${l.length ? h`Para ter estoque por ${dias} dias no ritmo do último mês: <b class="dado">${reais0(total)}</b> a custo.${semCusto > 0 && ` ${pl(semCusto, "produto está", "produtos estão")} sem custo e fora dessa soma.`}` : `O que você tem cobre ${dias} dias no ritmo do último mês.`}</p></header>
+    <div class="escolhas" role="group" aria-label="Estoque para">${[15, 30, 45, 60, 90].map((n) => h`<button data-a="dias" data-n="${n}" aria-pressed="${dias === n}">${n} dias</button>`)}</div>
+    ${l.length > 0 && h`<div class="quadro">${l.map(({ p, q, cor }) => h`<div class="compra ${cor}"><div><h3>${p.nome}</h3><p class="fraco">${p.saldo <= 0 ? "acabou" : `tem ${n0(p.saldo)}`}${p.media > 0 ? `, vende ${n1(p.media)} por dia${p.saldo > 0 ? `, dura ${pl(p.dura, "dia", "dias")}` : ""}` : `, mínimo ${n0(p.minimo)}`}${p.fornecedor ? ` · ${p.fornecedor}` : ""}</p></div><div class="n">${n0(q)}<small>${p.custo !== null ? reais0(q * p.custo) : "sem custo"}</small></div></div>`)}</div>
+    <div class="linha quebra"><button class="btn forte" data-a="copiar-compra">${ic("copiar")}Copiar lista</button><button class="btn" data-a="compra-chegou">Dar entrada nesta lista</button></div>`}
+    <p class="fraco">A conta usa as vendas dos últimos 30 dias, em todos os sites, incluindo o que saiu dentro de kits. Ela não conhece promoção nem data especial: ajuste antes de fechar o pedido.</p></div>`;
+  }
+  var FOLHAS = {
+    produto({ id }) {
+      const d = E.d, p = d.porId.get(id);
+      if (!p) return null;
+      const kit = p.tipo === "kit", partes = d.kit_itens.filter((k) => k.kit_id === id);
+      return { titulo: p.nome, corpo: h`<div class="grande"><div class="n"><span data-k="f-${p.id}">${n0(p.mostra)}</span><small>${kit ? "dá para montar com o que há em casa" : `em casa${p.local ? `, ${p.local}` : ""}`}</small></div><div style="text-align:right"><span class="dado suave peq">${p.sku}</span>${p.estado === "critico" ? h`<br><span class="sinal critico">${p.saldo < 0 ? "negativo" : "acabou"}</span>` : p.estado === "pendente" && h`<br><span class="sinal pendente">no mínimo</span>`}</div></div>
+      ${p.ativo ? h`<div class="acoes">${!kit && h`<button class="btn" data-a="mover-este" data-tipo="entrada" data-id="${id}">${ic("entra")}Entrada</button><button class="btn" data-a="mover-este" data-tipo="saida" data-id="${id}">${ic("sai")}Saída</button><button class="btn" data-a="contar" data-id="${id}">${ic("contar")}Contar</button>`}<button class="btn" data-a="editar" data-id="${id}">${ic("lapis")}Editar</button></div>` : h`<p class="recado">Produto arquivado. <button class="btn curto leve" data-a="desarquivar" data-id="${id}">Trazer de volta</button></p>`}
+      ${kit && h`<section class="empilha"><h3>O que vai no kit</h3><ul class="lojas">${partes.map((k) => {
+        const c = d.porId.get(k.componente_id);
+        return h`<li class="loja"><div class="alto"><button class="btn leve" style="padding:0;min-height:0;white-space:normal;text-align:left;color:var(--tinta-1)" data-a="abrir-produto" data-id="${c.id}">${n0(k.qtd)} × ${c.nome}</button><span class="dado">${n0(c.saldo)}</span></div></li>`;
+      })}</ul></section>`}
+      <section class="empilha"><h3>Onde está à venda</h3>${p.anuncios.length ? h`<ul class="lojas">${p.anuncios.map((a) => {
+        const c = d.conta.get(a.conta_id), s = a.sit;
+        return h`<li class="loja ${s.cor}"><div class="alto"><span class="peq"><b>${nomeConta(c)}</b>${a.logistica === "full" && " Full"}${a.preco !== null && h` · ${reais(a.preco)}`}</span><span class="dado"><span data-k="fa-${a.id}">${s.n === null || s.n === void 0 ? "?" : n0(s.n)}</span>${s.para !== void 0 && s.para !== null && s.para !== s.n && !s.full && ` → ${n0(s.para)}`}</span></div>
+        <div class="peq suave">${tituloAnuncio(a)}${a.fator > 1 && h`. <b>Cada venda leva ${n0(a.fator)}.</b>`}</div><div class="linha espalha quebra"><span class="peq ${s.cor === "critico" ? "erro-campo" : "fraco"}">${s.txt}</span><span class="linha">${a.erro && h`<button class="btn curto" data-a="tentar" data-id="${a.id}">Tentar de novo</button>`}${a.link && h`<a class="btn curto leve" href="${a.link}" target="_blank" rel="noopener">Abrir</a>`}<button class="btn curto leve" data-a="ligar" data-id="${a.id}">Trocar</button></span></div></li>`;
+      })}</ul>` : h`<p class="suave peq">Nenhum anúncio ligado a este produto.</p>`}</section>
+      <section class="empilha"><h3>Números</h3><dl class="ficha">${[["À venda agora", n0(p.disp)], !kit && ["Reserva fora dos sites", n0(p.reserva_real)], ["Avisar com", p.minimo ? `${n0(p.minimo)} ou menos` : "sem aviso"], ["Vendidas em 30 dias", n0(p.v.d30)], ["Dura", p.dura === null ? "sem vendas" : pl(p.dura, "dia", "dias")], !kit && ["Para enviar", n0(p.separar)], !kit && ["Custo médio", reais(p.custo)], !kit && p.custo !== null && ["Valor em casa", reais(p.custo * Math.max(0, p.saldo))], p.fornecedor && ["Fornecedor", p.fornecedor], p.ean && ["Código de barras", p.ean]].filter(Boolean).map(([t, v]) => h`<div><dt>${t}</dt><dd class="dado">${v}</dd></div>`)}</dl>${p.obs && h`<p class="recado">${p.obs}</p>`}</section>
+      <section class="empilha"><h3>${kit ? "Movimentos dos componentes" : "Movimentos"}</h3><div id="historia">${E.folha?.historia ? historia(E.folha.historia) : h`<p class="fraco">Buscando…</p>`}</div></section>` };
+    },
+    editar({ id, classe = "simples", nome = "", itens }) {
+      const d = E.d, p = id ? d.porId.get(id) : null, kit = (p?.tipo || classe) === "kit", v = (k, x = "") => p?.[k] ?? x, l = itens || (p ? d.kit_itens.filter((k) => k.kit_id === id).map((k) => ({ id: k.componente_id, qtd: k.qtd })) : []);
+      E.folha.itens = l;
+      return {
+        titulo: p ? "Editar produto" : kit ? "Novo kit" : "Novo produto",
+        form: "salvar-produto",
+        rodape: h`<button type="button" class="btn" data-a="fechar">Cancelar</button><button class="btn forte">${p ? "Salvar" : kit ? "Criar kit" : "Cadastrar"}</button>`,
+        corpo: h`${!p && h`<div class="trio" role="group" aria-label="O que é">${[["simples", "Produto"], ["kit", "Kit"]].map(([k, t]) => h`<button type="button" data-a="tipo-novo" data-tipo="${k}" aria-pressed="${kit === (k === "kit")}">${t}</button>`)}</div>`}
+      <div class="grade">${campo("nome", "Nome", v("nome", nome), { toda: true, exige: true, max: 200 })}${campo("sku", "Código (SKU)", v("sku"), { dica: p ? "" : "Use o mesmo código do anúncio e a ligação é automática. Vazio: o sistema cria um.", mono: true, max: 60 })}${!kit && campo("ean", "Código de barras", v("ean"), { mono: true, modo: "numeric", max: 14 })}
+        ${!p && !kit && campo("saldo_inicial", "Quantos há em casa", "", { mono: true, modo: "numeric" })}${!kit && campo("custo", "Custo por unidade", p?.custo !== null && p?.custo !== void 0 ? String(p.custo).replace(".", ",") : "", { mono: true, modo: "decimal", ph: "R$" })}${campo("minimo", "Avisar quando chegar a", v("minimo", ""), { mono: true, modo: "numeric", ph: "0" })}
+        ${!kit && campo("reserva", "Reserva fora dos sites", v("reserva", ""), { mono: true, modo: "numeric", ph: String(d.ajustes.reserva_padrao), dica: "Unidades que os sites não veem. Protege de duas vendas ao mesmo tempo." })}${!kit && campo("local", "Prateleira", v("local"), { max: 60 })}${campo("fornecedor", "Fornecedor", v("fornecedor"), { max: 120 })}</div>
+      ${kit && h`<section class="empilha"><h3>O que vai no kit</h3><div id="partes">${partesKit()}</div></section>`}
+      <div class="campo"><label for="f-obs">Observação</label><textarea class="entra" id="f-obs" name="obs" maxlength="500" rows="2">${v("obs")}</textarea></div>
+      ${p && h`<button type="button" class="btn risco" data-a="arquivar" data-id="${id}">Arquivar produto</button>`}`
+      };
+    },
+    contar({ id }) {
+      const p = E.d.porId.get(id);
+      return {
+        titulo: `Contar: ${p.nome}`,
+        form: "salvar-contagem",
+        rodape: h`<button type="button" class="btn" data-a="fechar">Cancelar</button><button class="btn forte">Salvar contagem</button>`,
+        corpo: h`<p class="suave">O sistema tem <b class="dado">${n0(p.saldo)}</b> em casa${p.separar > 0 && h` e mais <b class="dado">${n0(p.separar)}</b> ${p.separar === 1 ? "vendida que ainda não saiu" : "vendidas que ainda não saíram"}`}.</p>${campo("contado", "Quantas você contou", "", { mono: true, modo: "numeric", exige: true, foco: true })}
+      ${p.separar > 0 && h`<label class="marca-op recado info faixa"><input type="checkbox" name="descontar" checked><span>Contei junto o que já foi vendido e ainda está aqui. <b>Deixe marcado</b> para o sistema descontar.</span></label>`}`
+      };
+    },
+    ligar({ id, q = "" }) {
+      const d = E.d, a = d.anuncios.find((x) => x.id === id), c = d.conta.get(a.conta_id), p = a.produto_id && d.porId.get(a.produto_id);
+      return { titulo: "Ligar anúncio a um produto", corpo: h`<div class="recado"><b>${tituloAnuncio(a)}</b><div class="fraco">${nomeConta(c)} · <span class="dado">${a.sku_site || a.ext_id}</span>${p && h` · hoje: ${p.nome}`}</div></div>
+      <div class="campo"><label for="lig-fator">Cada venda deste anúncio leva</label><div class="linha">${passo("lig-fator", a.fator || 1, { min: 1, max: 1e3, rotulo: "Unidades por venda" })}<span class="suave peq">un. do produto</span></div></div>
+      <div class="busca">${ic("busca")}<input class="entra" id="q-ligar" type="search" placeholder="Procurar produto" aria-label="Procurar produto" autocomplete="off" value="${q}"></div><div id="sug-ligar">${sugestoesLigar(a, q)}</div>
+      ${!p && h`<div class="empilha"><button class="btn" data-a="virar-um" data-id="${id}">Criar produto a partir deste anúncio</button><button class="btn leve" data-a="ignorar" data-id="${id}">Deixar este anúncio fora do controle</button></div>`}${p && h`<button class="btn risco" data-a="soltar" data-id="${id}">Soltar deste produto</button>`}` };
+    },
+    previa({ id, plano }) {
+      const c = E.d.conta.get(id), zera = plano?.filter((x) => x.de > 0 && x.para === 0) || [], resto = plano?.filter((x) => !(x.de > 0 && x.para === 0)) || [], ativa = c.modo === "ativo";
+      const bloco = (t, l, cor) => l.length > 0 && h`<section class="empilha"><h3>${t}</h3><ul class="lojas">${l.slice(0, 80).map((x) => h`<li class="loja ${cor}"><div class="alto"><span class="peq">${x.titulo}${x.variacao ? ` (${x.variacao})` : ""}</span><span class="dado">${x.de === null ? "?" : n0(x.de)} → ${n0(x.para)}</span></div></li>`)}</ul>${l.length > 80 && h`<p class="fraco">e mais ${n0(l.length - 80)}.</p>`}</section>`;
+      return {
+        titulo: ativa ? "Antes de enviar" : `Ligar o envio para ${nomeConta(c)}`,
+        rodape: plano && h`<button class="btn" data-a="fechar">Agora não</button><button class="btn forte" data-a="${ativa ? "liberar" : "ativar"}" data-id="${id}">${ativa ? "Enviar mesmo assim" : "Ligar o envio"}</button>`,
+        corpo: !plano ? h`<p class="suave">Calculando…</p>` : h`<p class="suave">${plano.length ? `${pl(plano.length, "anúncio muda", "anúncios mudam")} de quantidade. ` : "Os anúncios ligados já mostram a quantidade certa. "}Daqui em diante, o número que vale é o da ferramenta: se alguém mudar no site, ela corrige.</p>
+        ${zera.length > 0 && h`<p class="recado critico faixa">${pl(zera.length, "anúncio vai", "anúncios vão")} a zero, e o site pausa quem está zerado. Se isso não está certo, faça a contagem antes.</p>`}${bloco("Vão a zero", zera, "critico")}${bloco("Mudam de quantidade", resto, "")}`
+      };
+    },
+    conta({ id, canal }) {
+      const c = id ? E.d.conta.get(id) : null, k = c?.canal || canal, ml = k === "ml", e = enderecos(), teste = E.porta.teste;
+      const copiar2 = (t, v) => h`<div class="copiar"><span><small>${t}</small>${v}</span><button type="button" class="btn so leve" data-a="copiar" data-texto="${v}" aria-label="Copiar ${t}">${ic("copiar")}</button></div>`;
+      return {
+        titulo: c ? c.apelido : `Ligar ${NOMES[k]}`,
+        form: "salvar-conta",
+        rodape: h`<button type="button" class="btn" data-a="fechar">Fechar</button><button class="btn forte" ${teste ? "disabled" : ""}>${c?.ligada ? "Salvar" : "Salvar e autorizar"}</button>`,
+        corpo: h`${teste && h`<p class="recado info faixa">Este é o caminho de verdade, só para você ver. No modo de teste nada é ligado.</p>`}${c?.erro && h`<p class="recado critico faixa">${c.erro}</p>`}
+      ${(!c?.ligada || c?.erro) && h`<ol class="passos">
+        ${ml ? h`<li><div><h3>Antes de começar</h3><ul><li>Entre no Mercado Livre com o <b>login principal</b> da loja. Login de colaborador não consegue autorizar.</li><li>Os dados do titular precisam estar validados.</li><li>Conta que nunca teve aplicativo preenche um <b>formulário que o Mercado Livre analisa</b>. É assim desde 24 de novembro de 2026, então peça cedo.</li></ul></div></li>
+          <li><div><h3>Crie o aplicativo</h3><a class="btn curto" href="https://developers.mercadolivre.com.br/devcenter" target="_blank" rel="noopener">${ic("link")}Abrir o DevCenter</a>${copiar2("URI de redirect", e.retornoML)}${copiar2("URL de notificações", e.avisoML)}<ul><li>Permissões: leitura, escrita e acesso offline.</li><li>Tópicos: <b>orders_v2</b>, <b>items</b> e <b>shipments</b>.</li><li>Deixe o PKCE desligado.</li></ul></div></li>` : h`<li><div><h3>Antes de começar</h3><ul><li>A loja precisa de <b>CNPJ ativo</b>, inscrição estadual e pelo menos <b>1 venda concluída nos últimos 30 dias</b>.</li><li>Crie o perfil de desenvolvedor como vendedor (Registered Business Seller) e espere a aprovação.</li></ul></div></li>
+          <li><div><h3>Crie o aplicativo</h3><a class="btn curto" href="https://open.shopee.com" target="_blank" rel="noopener">${ic("link")}Abrir a Open Platform</a>${copiar2("Domínio de redirect", e.dominio)}<ul><li>Categoria: <b>Seller In House System</b>.</li><li>Em "Does this App require buyer PII access?", responda <b>não</b>. A ferramenta não usa dados do comprador, e assim a Shopee não exige endereço de internet fixo.</li><li>Clique em Go Live e copie o <b>Live</b> Partner ID e a <b>Live</b> API Partner Key.</li></ul></div></li>`}
+        <li><div><h3>Cole aqui e autorize</h3><p class="suave peq">As chaves ficam guardadas só no servidor. Não mande por mensagem.</p></div></li></ol>`}
+      <div class="grade">${campo("apelido", "Nome desta loja", c?.apelido || NOMES[k], { toda: true, max: 40 })}${campo("app_id", ml ? "ID do aplicativo" : "Live Partner ID", c?.app_id || "", { mono: true, modo: "numeric" })}${campo("app_secret", ml ? "Chave secreta" : "Live API Partner Key", "", { mono: true, segredo: true, ph: c ? "guardada; preencha só para trocar" : "" })}</div>
+      ${c && h`<div class="empilha">${c.ligada && h`<button type="button" class="btn" data-a="autorizar" data-id="${id}" ${teste ? "disabled" : ""}>Autorizar de novo</button>`}${c.ligada && c.modo === "ativo" && h`<button type="button" class="btn" data-a="pausar" data-id="${id}">Parar o envio (só observar)</button>`}${c.ligada && h`<button type="button" class="btn risco" data-a="desligar" data-id="${id}">Desligar esta loja</button>`}${!c.ligada && h`<button type="button" class="btn risco" data-a="apagar-conta" data-id="${id}">Apagar</button>`}</div>`}`
+      };
+    },
+    escolherConta: () => ({ titulo: "Qual loja ligar?", corpo: h`<button class="btn" data-a="passo-a-passo" data-canal="ml">Mercado Livre</button><button class="btn" data-a="passo-a-passo" data-canal="shopee">Shopee</button>` }),
+    devolucoes() {
+      const d = E.d;
+      return { titulo: "Cancelados depois do envio", corpo: h`<p class="suave">Quando a mercadoria chegar de volta, diga se dá para vender de novo.</p>${d.a_conferir.length ? h`<ul class="lojas">${d.a_conferir.map((p) => h`<li class="loja pendente"><div class="peq"><b>${p.itens.map((i) => `${i.qtd} × ${d.porId.get(i.produto_id)?.nome || i.titulo}`).join(", ")}</b></div><div class="fraco">${nomeConta(d.conta.get(p.conta_id))} · pedido <span class="dado">${p.ext_id}</span> · ${quando(p.data)}</div><div class="linha quebra"><button class="btn curto forte" data-a="voltou" data-id="${p.id}">Voltou boa, somar</button><button class="btn curto" data-a="nao-voltou" data-id="${p.id}">Não voltou ou estragou</button></div></li>`)}</ul>` : h`<p>Tudo conferido.</p>`}` };
+    },
+    ignorados: () => ({ titulo: "Fora do controle", corpo: h`<ul class="lojas">${E.d.anuncios.filter((a) => a.ignorar && a.status !== "fechado").map((a) => h`<li class="loja"><b class="peq">${tituloAnuncio(a)}</b><div class="linha espalha"><span class="fraco">${nomeConta(E.d.conta.get(a.conta_id))}</span><button class="btn curto" data-a="deixar-de-ignorar" data-id="${a.id}">Trazer de volta</button></div></li>`)}</ul>` }),
+    colar: () => ({ titulo: "Colar de uma planilha", form: "conferir-colagem", rodape: h`<button type="button" class="btn" data-a="fechar">Cancelar</button><button class="btn forte">Conferir</button>`, corpo: h`<p class="suave">No Excel ou no Google Planilhas, selecione as linhas com o cabeçalho, copie e cole aqui. Nomes de coluna que eu entendo: <b>código</b>, <b>nome</b>, <b>saldo</b>, <b>custo</b>, <b>mínimo</b>, <b>código de barras</b>, <b>prateleira</b> e <b>fornecedor</b>.</p>
+    <div class="campo"><label for="f-planilha">Linhas copiadas</label><textarea class="entra num" id="f-planilha" name="planilha" rows="8" placeholder="código	nome	saldo	custo&#10;POTE-1L	Pote hermético 1 L	24	11,90"></textarea></div><p class="fraco">Código que já existe é atualizado, e o saldo entra como contagem.</p>` }),
+    colagem({ linhas }) {
+      return { titulo: `Conferir ${pl(linhas.length, "linha", "linhas")}`, rodape: h`<button class="btn" data-a="colar">Voltar</button><button class="btn forte" data-a="importar">Importar</button>`, corpo: h`<div class="painel"><ul class="fatos">${linhas.slice(0, 40).map((l) => {
+        const ja = l.sku && E.d.produtos.find((p) => p.sku === l.sku.trim().toUpperCase());
+        return h`<li><div><b class="peq">${l.nome || ja?.nome || h`<span class="erro-campo">sem nome</span>`}</b><div class="fraco"><span class="dado">${l.sku || "código novo"}</span>${l.custo ? ` · custo ${l.custo}` : ""}${ja ? " · já existe, atualiza" : ""}</div></div><span class="qtd">${l.saldo ?? "—"}</span></li>`;
+      })}</ul></div>${linhas.length > 40 && h`<p class="fraco">e mais ${n0(linhas.length - 40)} linhas.</p>`}` };
+    },
+    resultado({ titulo, r }) {
+      return { titulo, rodape: h`<button class="btn forte" data-a="fechar">Pronto</button>`, corpo: h`<dl class="ficha"><div><dt>Produtos novos</dt><dd class="dado">${n0(r.novos)}</dd></div><div><dt>Atualizados</dt><dd class="dado">${n0(r.atualizados)}</dd></div></dl>${r.erros.length > 0 && h`<p class="recado critico faixa">${pl(r.erros.length, "linha ficou", "linhas ficaram")} de fora:</p><ul class="lojas">${r.erros.map((e) => h`<li class="loja critico"><b class="peq">Linha ${e.linha}: ${e.nome}</b><span class="fraco">${e.motivo}</span></li>`)}</ul>`}` };
+    },
+    ajustes({ aparelhos }) {
+      const d = E.d, teste = E.porta.teste;
+      return { titulo: "Ajustes", form: "salvar-ajustes", rodape: h`<button type="button" class="btn" data-a="fechar">Fechar</button><button class="btn forte">Salvar</button>`, corpo: h`<div class="grade">${campo("reserva_padrao", "Reserva de cada produto", d.ajustes.reserva_padrao, { mono: true, modo: "numeric", dica: "Unidades que os sites não veem. Com 1, duas vendas no mesmo segundo não viram problema." })}${campo("dias_compra", "Comprar para quantos dias", d.ajustes.dias_compra, { mono: true, modo: "numeric" })}</div>
+      <section class="empilha"><h3>Planilha e cópia</h3><div class="linha quebra"><button type="button" class="btn" data-a="colar">Colar planilha</button><button type="button" class="btn" data-a="baixar-planilha">Baixar planilha</button><button type="button" class="btn" data-a="baixar-copia">Cópia de segurança</button></div></section>
+      ${teste ? h`<section class="empilha"><h3>Modo de teste</h3><p class="suave peq">O que você muda aqui fica só neste aparelho.</p><button type="button" class="btn" data-a="recomecar">Recomeçar com os dados de exemplo</button></section>` : h`<section class="empilha"><h3>Aparelhos com acesso</h3>${aparelhos ? h`<ul class="lojas">${aparelhos.lista.map((a) => h`<li class="loja"><div class="linha espalha"><span><b class="peq">${a.nome}</b>${a.id === aparelhos.eu && " (este)"}<span class="fraco" style="display:block">usado ${faz(a.visto)}</span></span>${a.id !== aparelhos.eu && h`<button type="button" class="btn curto risco" data-a="tirar-aparelho" data-id="${a.id}">Tirar</button>`}</div></li>`)}</ul>` : h`<p class="fraco">Buscando…</p>`}</section>
+          <section class="empilha"><h3>Código da equipe</h3><div class="linha quebra"><button type="button" class="btn" data-a="trocar-codigo">Trocar código</button><button type="button" class="btn leve" data-a="sair">Sair deste aparelho</button></div></section>`}<p class="fraco dado">versão ${CFG.versao}</p>` };
+    },
+    codigo: () => ({ titulo: "Trocar o código da equipe", form: "salvar-codigo", rodape: h`<button type="button" class="btn" data-a="fechar">Cancelar</button><button class="btn forte">Trocar</button>`, corpo: h`<p class="suave">Os outros aparelhos saem e precisam entrar com o código novo.</p>${campo("atual", "Código atual", "", { segredo: true, exige: true })}${campo("novo", "Código novo", "", { segredo: true, exige: true, dica: "Pelo menos 8 caracteres." })}` }),
+    camera: () => ({ titulo: "Ler código de barras", corpo: h`<video id="olho" playsinline muted style="width:100%;border-radius:var(--r);background:#000;aspect-ratio:4/3;object-fit:cover"></video><p class="suave peq">Aponte para o código de barras do produto.</p>` }),
+    venda({ anuncio, qtd = 1, etapas, feito }) {
+      const d = E.d, l = d.anuncios.filter((a2) => a2.produto_id && a2.status !== "fechado" && a2.sit.n > 0), a = l.find((x) => x.id === anuncio) || l.find((x) => d.conta.get(x.conta_id).canal === "shopee" && d.porId.get(x.produto_id).anuncios.length > 1) || l[0];
+      if (etapas) return {
+        titulo: "Venda simulada",
+        corpo: h`<ol class="fluxo">${etapas.map((e) => h`<li class="${e.estado}"><div><b class="peq">${e.t}</b>${e.s && h`<div class="fraco">${e.s}</div>`}</div><span class="n">${e.n}</span></li>`)}</ol>${feito && h`<p class="recado ok faixa">${feito.texto}</p>`}`,
+        rodape: feito && h`<button class="btn" data-a="cancelar-venda">Cancelar essa venda</button><button class="btn forte" data-a="simular">Vender outra</button>`
+      };
+      if (!a) return { titulo: "Simular venda", corpo: h`<p>Nenhum anúncio de exemplo tem estoque agora. Dê entrada em algum produto.</p>` };
+      E.folha.anuncio = a.id;
+      const max = a.sit.n;
+      return { titulo: "Simular venda", rodape: h`<button class="btn forte" data-a="vender">Vender</button>`, corpo: h`<p class="suave">Escolha o anúncio que um comprador de mentira vai comprar e veja o estoque andar.</p><div class="campo"><label for="v-an">Anúncio</label><select class="entra" id="v-an">${["ml", "shopee"].map((k) => h`<optgroup label="${NOMES[k]}">${l.filter((x) => d.conta.get(x.conta_id).canal === k).map((x) => h`<option value="${x.id}" ${x.id === a.id ? "selected" : ""}>${tituloAnuncio(x)}: ${x.sit.n}</option>`)}</optgroup>`)}</select></div>
+      <div class="linha">${passo("v-qtd", Math.min(qtd, max), { min: 1, max })}<span class="suave peq">de ${n0(max)} que o anúncio mostra</span></div>` };
+    }
+  };
+  var enderecos = () => {
+    const e = E.d?.enderecos;
+    if (e?.retornoML) return e;
+    return { retornoML: `${CFG.servidor}/ml/retorno`, avisoML: `${CFG.servidor}/ml/aviso`, dominio: CFG.servidor.split("/")[2] };
+  };
+  function campo(nome, rotulo, valor, { toda, exige, dica, mono, modo, ph, max, segredo, foco } = {}) {
+    return h`<div class="campo ${toda ? "toda" : ""}"><label for="f-${nome}">${rotulo}</label><input class="entra ${mono ? "num" : ""}" id="f-${nome}" name="${nome}" value="${valor}" ${exige ? "required" : ""} ${modo ? h`inputmode="${modo}"` : ""} ${ph ? h`placeholder="${ph}"` : ""} ${max ? h`maxlength="${max}"` : ""} ${segredo ? h`type="password" autocomplete="off"` : h`autocomplete="off"`} ${foco ? "data-foco" : ""}>${dica && h`<span class="dica">${dica}</span>`}</div>`;
+  }
+  function partesKit() {
+    const l = E.folha.itens, d = E.d;
+    return h`<div class="empilha">${l.map((x, i) => h`<div class="linha"><span class="peq" style="flex:1">${d.porId.get(x.id)?.nome}</span>${passo(`k-${i}`, x.qtd, { min: 1, dados: h`data-parte="${i}"` })}<button type="button" class="btn so leve" data-a="tirar-parte" data-i="${i}" aria-label="Tirar">${ic("x")}</button></div>`)}<select class="entra" id="mais-parte" aria-label="Acrescentar item ao kit"><option value="">Acrescentar item…</option>${d.ativos.filter((p) => p.tipo === "simples" && !l.some((x) => x.id === p.id)).map((p) => h`<option value="${p.id}">${p.nome} (${p.sku})</option>`)}</select></div>`;
+  }
+  function sugestoesLigar(a, q) {
+    const d = E.d, palavras = semAcento(tituloAnuncio(a)).split(/[^a-z0-9]+/).filter((x) => x.length > 2), nota = (p) => {
+      const s = semAcento(p.nome + " " + p.sku);
+      return (a.ean && a.ean === p.ean ? 50 : 0) + palavras.filter((x) => s.includes(x)).length;
+    };
+    const l = q.trim() ? achar(d, q) : d.ativos.map((p) => [nota(p), p]).filter((x) => x[0] > 0).sort((x, y) => y[0] - x[0]).map((x) => x[1]);
+    return l.length ? h`${!q.trim() && h`<p class="fraco" style="margin-bottom:6px">Mais parecidos</p>`}<div class="sugestoes">${l.slice(0, q.trim() ? 12 : 4).map((p) => h`<button data-a="ligar-em" data-id="${a.id}" data-produto="${p.id}"><span><b class="peq">${p.nome}</b><span class="dado fraco" style="display:block">${p.sku}</span></span><span class="dado">${n0(p.mostra)}</span></button>`)}</div>` : h`<p class="fraco">${q.trim() ? "Nenhum produto com esse nome." : "Nenhum produto parecido. Procure acima ou crie um."}</p>`;
+  }
+  function historia(l) {
+    const d = E.d, desfeitos = new Set(l.filter((m) => m.estorno_de).map((m) => m.estorno_de));
+    if (!l.length) return h`<p class="fraco">Nenhum movimento ainda.</p>`;
+    return h`<div class="painel">${fatos(d, l, E.folha.kit)}</div>${(() => {
+      const m = l.find((x) => !x.pedido_id && ["entrada", "saida", "perda", "devolucao", "contagem"].includes(x.tipo) && !desfeitos.has(x.id));
+      return m && h`<button class="btn curto leve" style="margin-top:8px" data-a="estornar" data-id="${m.id}">${ic("volta")}Desfazer ${TIPOS[m.tipo].toLowerCase()} de ${sinal(m.qtd)} (${quando(m.em)})</button>`;
+    })()}`;
+  }
+  var TELAS = { inicio: telaInicio, produtos: telaProdutos, movimentar: telaMovimentar, canais: telaCanais, comprar: telaComprar };
+  function moldura() {
+    document.body.innerHTML = h`<div class="app"><header class="topo"><span class="marca">${MARCA}Estoque Central</span><span class="ligacoes" id="ligacoes"></span><button class="btn so leve" data-a="ajustes" aria-label="Ajustes" title="Ajustes">${ic("ajustes")}</button></header>
+    ${E.porta.teste && h`<div class="teste"><p><b>Modo de teste</b> <span>Tudo aqui é exemplo.</span></p>${!CFG.so_teste && h`<button class="btn curto leve" data-a="sair-teste">Sair</button>`}<button class="btn curto forte" data-a="simular">Simular venda</button></div>`}
+    <nav class="abas" aria-label="Partes">${[["inicio", "Início", "inicio"], ["produtos", "Produtos", "caixa"], ["movimentar", "Movimentar", "mover"], ["canais", "Lojas", "canais"], ["comprar", "Comprar", "comprar"]].map(([k, t, i]) => h`<button data-a="ir" data-aba="${k}" class="${k === "movimentar" ? "mais" : ""}">${ic(i)}<span>${t}</span></button>`)}</nav><main id="tela" tabindex="-1"></main></div><dialog class="folha" id="folha"></dialog>`.s;
+    pousarRecado();
+  }
+  function desenhar() {
+    if (!E.d) return;
+    const main = $("#tela"), foco = document.activeElement?.id;
+    main.innerHTML = String(TELAS[E.aba](E.d));
+    for (const b of $$(".abas button")) b.dataset.aba === E.aba ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+    $("#ligacoes").innerHTML = String(h`${E.d.contas.filter((c) => c.ligada).map((c) => h`<span class="sinal ${c.erro || c.freio ? "critico" : c.modo === "ativo" ? "ok" : "info"}" title="${c.apelido}: ${c.erro || (c.modo === "ativo" ? "enviando" : "observando")}">${curto(c)}</span>`)}`);
+    $(".abas .conta")?.remove();
+    const graves = pendencias(E.d).filter((p) => p.cor === "critico").length;
+    if (graves) $('.abas [data-aba="inicio"]').insertAdjacentHTML("beforeend", `<span class="conta" aria-label="${graves} urgentes">${graves}</span>`);
+    if (foco && main.querySelector("#" + CSS.escape(foco))) {
+      const x = $("#" + CSS.escape(foco));
+      x.focus({ preventScroll: true });
+      if (x.setSelectionRange && x.type !== "number") try {
+        x.setSelectionRange(x.value.length, x.value.length);
+      } catch {
+      }
+    }
+    marcarMudancas(document);
+  }
+  function marcarMudancas(raiz) {
+    for (const x of $$("[data-k]", raiz)) {
+      const k = x.dataset.k.replace(/^f(a?)-/, (_, a) => a ? "a-" : "p-"), v = x.textContent, antes = E.vistos.get(k);
+      if (antes !== void 0 && antes !== v) {
+        x.classList.add("mudou");
+        setTimeout(() => x.classList.remove("mudou"), 1700);
+      }
+    }
+    clearTimeout(E.vt);
+    E.vt = setTimeout(() => {
+      for (const x of $$("[data-k]")) E.vistos.set(x.dataset.k.replace(/^f(a?)-/, (_, a) => a ? "a-" : "p-"), x.textContent);
+    }, 30);
+  }
+  function abrir(tipo, dados = {}) {
+    pararCamera();
+    E.folha = { ...dados, tipo };
+    const f = $("#folha");
+    desenharFolha(true);
+    if (!f.open) f.showModal();
+    f.querySelector("[data-foco]")?.focus();
+    if (tipo === "produto") {
+      E.folha.kit = E.d.porId.get(dados.id)?.tipo === "kit";
+      E.porta.pedir("historico", { produto_id: dados.id }).then((r) => {
+        if (E.folha?.tipo === "produto" && E.folha.id === dados.id) {
+          E.folha.historia = r.movimentos;
+          const x = $("#historia");
+          if (x) x.innerHTML = String(historia(r.movimentos));
+        }
+      }).catch(mostrarErro);
+    }
+  }
+  function desenharFolha(doZero) {
+    const f = $("#folha");
+    if (!E.folha) return;
+    const x = FOLHAS[E.folha.tipo](E.folha);
+    if (!x) return fechar();
+    const rolou = f.querySelector(".rola")?.scrollTop || 0;
+    const dentro = h`<header><h2>${x.titulo}</h2><button type="button" class="btn so leve" data-a="fechar" aria-label="Fechar">${ic("x")}</button></header><div class="rola">${x.corpo}</div>${x.rodape && h`<footer>${x.rodape}</footer>`}`;
+    f.innerHTML = String(x.form ? h`<form data-form="${x.form}" novalidate>${dentro}</form>` : dentro);
+    if (!doZero) f.querySelector(".rola").scrollTop = rolou;
+    pousarRecado();
+    marcarMudancas(f);
+  }
+  function fechar() {
+    pararCamera();
+    E.folha = null;
+    const f = $("#folha");
+    if (f?.open) f.close();
+    pousarRecado();
+  }
+  var RECADO = Object.assign(document.createElement("div"), { id: "toast", className: "toast" });
+  RECADO.setAttribute("role", "status");
+  RECADO.setAttribute("aria-live", "polite");
+  var pousarRecado = () => ($("#folha")?.open ? $("#folha") : document.body).append(RECADO);
+  var relogioToast;
+  function avisar(texto, cor = "") {
+    pousarRecado();
+    RECADO.textContent = texto;
+    RECADO.className = `toast vivo ${cor}`;
+    RECADO.desde = Date.now();
+    clearTimeout(relogioToast);
+    relogioToast = setTimeout(() => RECADO.classList.remove("vivo"), cor ? 6e3 : 3200);
+  }
+  function mostrarErro(e) {
+    if (e?.calado) return;
+    if (!e?.publico) console.error(e);
+    avisar(e?.publico ? e.message : "Algo deu errado. Tente de novo.", "critico");
+  }
+  async function carregar(forcar) {
+    const r = await E.porta.pedir("tudo", forcar || !E.d ? {} : { versao: E.d.versao });
+    E.ultima = Date.now();
+    if (r.igual) return false;
+    E.d = preparar(r);
+    return true;
+  }
+  async function atualizar() {
+    await carregar(true);
+    repintar();
+    if (!E.porta.teste) for (const ms of [1500, 4e3]) setTimeout(() => carregar().then((m) => m && repintar()).catch(() => {
+    }), ms);
+  }
+  function repintar() {
+    const digitando = $("#tela")?.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && E.aba === "movimentar";
+    if (!digitando) desenhar();
+    if (E.folha && ["produto", "devolucoes", "previa"].includes(E.folha.tipo)) desenharFolha();
+  }
+  async function ocupar(botao, fn) {
+    if (botao?.disabled) return;
+    const era = botao?.innerHTML;
+    if (botao) {
+      botao.disabled = true;
+      botao.dataset.antes = "1";
+    }
+    try {
+      return await fn();
+    } catch (e) {
+      const c = e?.campo && $(`#folha [name="${CSS.escape(e.campo)}"]`);
+      if (c) {
+        c.setAttribute("aria-invalid", "true");
+        c.parentElement.querySelector(".erro-campo")?.remove();
+        c.insertAdjacentHTML("afterend", String(h`<span class="erro-campo">${e.message}</span>`));
+        c.focus();
+      } else mostrarErro(e);
+    } finally {
+      if (botao?.isConnected) {
+        botao.disabled = false;
+        botao.innerHTML = era;
+      }
+    }
+  }
+  async function copiar(texto, ok = "Copiado") {
+    try {
+      await navigator.clipboard.writeText(texto);
+      avisar(ok);
+    } catch {
+      avisar("O navegador não deixou copiar. Segure o dedo no texto e copie.", "critico");
+    }
+  }
+  async function baixar(nome, texto, tipo) {
+    const dados = new Blob([texto], { type: tipo });
+    if (window.claude?.use) {
+      const g = await window.claude.use("downloads");
+      if (!g) throw falha("Baixar arquivo não funciona nesta visualização.");
+      try {
+        return await g.save({ filename: nome, data: dados });
+      } catch {
+        throw falha("O arquivo não foi salvo.");
+      }
+    }
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(dados), download: nome });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5e3);
+  }
+  var ir = (aba) => {
+    E.aba = TELAS[aba] ? aba : "inicio";
+    if (location.hash.slice(1) !== E.aba) location.replace("#" + E.aba);
+    desenhar();
+    window.scrollTo(0, 0);
+  };
+  function perguntar(titulo, texto, sim, cor = "forte") {
+    return new Promise((r) => {
+      const volta = E.folha, f = $("#folha");
+      E.folha = { tipo: "x" };
+      f.innerHTML = String(h`<header><h2>${titulo}</h2></header><div class="rola"><p>${texto}</p></div><footer><button class="btn" data-r="0">Voltar</button><button class="btn ${cor}" data-r="1">${sim}</button></footer>`);
+      if (!f.open) f.showModal();
+      f.onclick = (e) => {
+        const b = e.target.closest("[data-r]");
+        if (!b) return;
+        f.onclick = null;
+        E.folha = volta;
+        if (volta) desenharFolha(true);
+        else fechar();
+        r(b.dataset.r === "1");
+      };
+    });
+  }
+  var correnteCamera = null;
+  function pararCamera() {
+    correnteCamera?.getTracks().forEach((t) => t.stop());
+    correnteCamera = null;
+  }
+  async function lerCodigo(ao) {
+    abrir("camera");
+    try {
+      correnteCamera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    } catch {
+      fechar();
+      return avisar("Não consegui abrir a câmera. Libere o acesso nas permissões do navegador.", "critico");
+    }
+    const v = $("#olho");
+    v.srcObject = correnteCamera;
+    await v.play();
+    const leitor = new window.BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "code_128"] });
+    while (correnteCamera && E.folha?.tipo === "camera") {
+      const r = await leitor.detect(v).catch(() => []);
+      if (r[0]) {
+        const c = r[0].rawValue;
+        navigator.vibrate?.(60);
+        fechar();
+        return ao(c);
+      }
+      await new Promise((x) => setTimeout(x, 180));
+    }
+  }
+  var porCodigo = (c) => E.d.ativos.find((p) => p.ean === c || p.sku === c.toUpperCase());
+  var porNaLista = (id) => {
+    const m = E.mov;
+    if (!m.linhas.some((l) => l.id === id)) m.linhas.push({ id, qtd: m.tipo === "contagem" ? "" : 1, custo: "" });
+    m.q = "";
+  };
+  var ACOES = {
+    ir: (b) => {
+      fechar();
+      ir(b.dataset.aba);
+    },
+    fechar,
+    ajustes() {
+      abrir("ajustes");
+      if (!E.porta.teste) E.porta.pedir("aparelhos").then((r) => {
+        if (E.folha?.tipo === "ajustes") {
+          E.folha.aparelhos = r;
+          desenharFolha();
+        }
+      }).catch(mostrarErro);
+    },
+    filtrar: (b) => {
+      E.filtro.tipo = b.dataset.tipo;
+      desenhar();
+    },
+    "abrir-produto": (b) => abrir("produto", { id: b.dataset.id }),
+    "novo-produto": (b) => abrir("editar", { nome: b.dataset.nome || "" }),
+    editar: (b) => abrir("editar", { id: b.dataset.id }),
+    contar: (b) => abrir("contar", { id: b.dataset.id }),
+    "tipo-novo": (b) => {
+      const nome = $("#f-nome").value;
+      abrir("editar", { classe: b.dataset.tipo, nome });
+    },
+    "tirar-parte": (b) => {
+      E.folha.itens.splice(Number(b.dataset.i), 1);
+      $("#partes").innerHTML = String(partesKit());
+    },
+    passo: (b) => {
+      const i = b.parentElement.querySelector("input"), v = Math.min(Number(i.max || 1e6), Math.max(Number(i.min || 0), (Number(i.value) || 0) + Number(b.dataset.d)));
+      i.value = v;
+      i.dispatchEvent(new Event("input", { bubbles: true }));
+    },
+    "mover-este": (b) => {
+      fechar();
+      E.mov = novoMov(b.dataset.tipo);
+      porNaLista(b.dataset.id);
+      ir("movimentar");
+    },
+    "mov-tipo": (b) => {
+      const l = E.mov.linhas;
+      E.mov = novoMov(b.dataset.tipo);
+      for (const x of l) if (!(b.dataset.tipo === "contagem" && E.d.porId.get(x.id)?.tipo === "kit")) porNaLista(x.id);
+      desenhar();
+    },
+    "mov-por": (b) => {
+      porNaLista(b.dataset.id);
+      desenhar();
+      if (E.mov.tipo === "contagem") $(`#q-${CSS.escape(b.dataset.id)}`)?.focus();
+    },
+    "mov-tirar": (b) => {
+      E.mov.linhas = E.mov.linhas.filter((l) => l.id !== b.dataset.id);
+      desenhar();
+    },
+    "mov-confirmar": (b) => ocupar(b, async () => {
+      const m = E.mov, vazia = m.linhas.find((l) => l.qtd === "" || !Number.isInteger(Number(l.qtd)) || Number(l.qtd) < (m.tipo === "contagem" ? 0 : 1));
+      if (vazia) {
+        $(`#q-${CSS.escape(vazia.id)}`)?.focus();
+        throw falha(`Falta a quantidade de "${E.d.porId.get(vazia.id).nome}".`);
+      }
+      if (m.tipo === "contagem") {
+        let mudou = 0;
+        for (const l of [...m.linhas]) {
+          const r = await E.porta.pedir("contar", { produto_id: l.id, contado: Number(l.qtd), descontar: m.descontar });
+          if (!r.igual) mudou++;
+          m.linhas = m.linhas.filter((x) => x !== l);
+        }
+        avisar(mudou ? `Contagem salva. ${pl(mudou, "saldo corrigido", "saldos corrigidos")}.` : "Contagem salva. Tudo batia.");
+      } else {
+        const tipo = m.tipo === "entrada" ? m.como === "devolucao" ? "devolucao" : "entrada" : m.como === "perda" ? "perda" : "saida", nome = { venda: "Venda fora dos sites", uso: "Uso próprio", fornecedor: "Devolvido ao fornecedor", compra: null }[m.como], motivo = [nome, m.motivo.trim()].filter(Boolean).join(": ");
+        await E.porta.pedir("movimentar", { tipo, motivo, itens: m.linhas.map((l) => ({ produto_id: l.id, qtd: Number(l.qtd), custo: tipo === "entrada" ? l.custo : void 0 })) });
+        avisar(m.tipo === "entrada" ? "Entrada lançada." : "Saída lançada.");
+      }
+      E.mov = novoMov(m.tipo);
+      await atualizar();
+    }),
+    estornar: (b) => ocupar(b, async () => {
+      await E.porta.pedir("estornar", { movimento_id: Number(b.dataset.id) });
+      avisar("Movimento desfeito.");
+      await atualizar();
+      if (E.folha?.tipo === "produto") abrir("produto", { id: E.folha.id });
+    }),
+    arquivar: (b) => ocupar(b, async () => {
+      await E.porta.pedir("produto_arquivar", { id: b.dataset.id, ativo: false });
+      fechar();
+      avisar("Produto arquivado.");
+      await atualizar();
+    }),
+    desarquivar: (b) => ocupar(b, async () => {
+      await E.porta.pedir("produto_arquivar", { id: b.dataset.id, ativo: true });
+      avisar("Produto de volta.");
+      await atualizar();
+    }),
+    // anúncios
+    "ir-soltos": () => {
+      fechar();
+      ir("canais");
+      $("#soltos")?.scrollIntoView({ block: "start" });
+    },
+    ligar: (b) => abrir("ligar", { id: b.dataset.id }),
+    "ver-ignorados": () => abrir("ignorados"),
+    "ligar-em": (b) => ocupar(b, async () => {
+      const r = await E.porta.pedir("anuncio_ligar", { id: b.dataset.id, produto_id: b.dataset.produto, fator: Number($("#lig-fator").value) || 1 });
+      fechar();
+      avisar(r.vendas_baixadas ? "Ligado. As vendas que esperavam já baixaram." : "Anúncio ligado.");
+      await atualizar();
+    }),
+    "virar-um": (b) => ocupar(b, async () => {
+      await E.porta.pedir("anuncio_virar_produto", { ids: [b.dataset.id] });
+      fechar();
+      avisar("Produto criado com a quantidade que o site mostra.");
+      await atualizar();
+    }),
+    "virar-todos": async (b) => {
+      const l = E.d.soltos;
+      if (await perguntar("Criar produtos dos anúncios?", `${pl(l.length, "produto será criado", "produtos serão criados")}, cada um com a quantidade que o site mostra hoje. Se dois anúncios são do mesmo produto, volte e ligue um a um.`, "Criar")) await ocupar(null, async () => {
+        const r = await E.porta.pedir("anuncio_virar_produto", { ids: l.map((a) => a.id) });
+        avisar(`${pl(r.criados, "produto criado", "produtos criados")}.`);
+        await atualizar();
+      });
+    },
+    soltar: (b) => ocupar(b, async () => {
+      await E.porta.pedir("anuncio_soltar", { id: b.dataset.id });
+      fechar();
+      avisar("Anúncio solto.");
+      await atualizar();
+    }),
+    ignorar: (b) => ocupar(b, async () => {
+      await E.porta.pedir("anuncio_ignorar", { id: b.dataset.id, ignorar: true });
+      fechar();
+      avisar("Este anúncio ficou fora do controle.");
+      await atualizar();
+    }),
+    "deixar-de-ignorar": (b) => ocupar(b, async () => {
+      await E.porta.pedir("anuncio_ignorar", { id: b.dataset.id, ignorar: false });
+      await atualizar();
+      fechar();
+    }),
+    tentar: (b) => ocupar(b, async () => {
+      await E.porta.pedir("anuncio_tentar", { id: b.dataset.id });
+      await atualizar();
+    }),
+    // lojas
+    "nova-conta": () => abrir("escolherConta"),
+    "passo-a-passo": (b) => abrir("conta", { canal: b.dataset.canal }),
+    "abrir-conta": (b) => abrir("conta", { id: b.dataset.id }),
+    copiar: (b) => copiar(b.dataset.texto),
+    "ler-conta": (b) => ocupar(b, async () => {
+      const r = await E.porta.pedir("conta_ler", { id: b.dataset.id });
+      avisar(r.ocupada ? "A leitura já está andando." : r.erro ? r.erro : `${pl(r.lidos ?? 0, "anúncio lido", "anúncios lidos")}.`, r.erro ? "critico" : "");
+      await atualizar();
+    }),
+    previa: (b) => {
+      const id = b.dataset.id;
+      abrir("previa", { id });
+      E.porta.pedir("conta_previa", { id }).then((r) => {
+        if (E.folha?.tipo === "previa") {
+          E.folha.plano = r.plano;
+          desenharFolha();
+        }
+      }).catch(mostrarErro);
+    },
+    ativar: (b) => ocupar(b, async () => {
+      const r = await E.porta.pedir("conta_modo", { id: b.dataset.id, modo: "ativo" });
+      fechar();
+      avisar(r.enviados !== void 0 ? `Envio ligado. ${pl(r.enviados, "anúncio atualizado", "anúncios atualizados")}.` : "Envio ligado.");
+      await atualizar();
+    }),
+    liberar: (b) => ocupar(b, async () => {
+      await E.porta.pedir("conta_liberar", { id: b.dataset.id });
+      fechar();
+      avisar("Enviado.");
+      await atualizar();
+    }),
+    pausar: (b) => ocupar(b, async () => {
+      await E.porta.pedir("conta_modo", { id: b.dataset.id, modo: "observar" });
+      fechar();
+      avisar("Envio parado. A loja continua sendo lida.");
+      await atualizar();
+    }),
+    autorizar: (b) => ocupar(b, () => autorizar(b.dataset.id)),
+    desligar: async (b) => {
+      const id = b.dataset.id;
+      if (await perguntar("Desligar esta loja?", "O estoque para de ser enviado e as vendas dela param de baixar. O histórico continua guardado.", "Desligar", "risco")) await ocupar(null, async () => {
+        await E.porta.pedir("conta_desligar", { id });
+        fechar();
+        await atualizar();
+      });
+    },
+    "apagar-conta": (b) => ocupar(b, async () => {
+      await E.porta.pedir("conta_apagar", { id: b.dataset.id });
+      fechar();
+      await atualizar();
+    }),
+    devolucoes: () => abrir("devolucoes"),
+    voltou: (b) => ocupar(b, async () => {
+      await E.porta.pedir("devolucao_resolver", { pedido_id: b.dataset.id, voltou: true });
+      avisar("Somado de volta ao estoque.");
+      await atualizar();
+    }),
+    "nao-voltou": (b) => ocupar(b, async () => {
+      await E.porta.pedir("devolucao_resolver", { pedido_id: b.dataset.id, voltou: false });
+      avisar("Anotado. O estoque não muda.");
+      await atualizar();
+    }),
+    // comprar, planilha e ajustes
+    dias: (b) => {
+      E.dias = Number(b.dataset.n);
+      desenhar();
+    },
+    "copiar-compra": () => copiar(listaCompra(E.d).map((x) => `${x.p.nome} (${x.p.sku}): ${x.q} un.`).join("\n"), "Lista copiada"),
+    "compra-chegou": () => {
+      E.mov = novoMov("entrada");
+      for (const x of listaCompra(E.d)) E.mov.linhas.push({ id: x.p.id, qtd: x.q, custo: "" });
+      ir("movimentar");
+    },
+    colar: () => abrir("colar"),
+    importar: (b) => ocupar(b, async () => {
+      const r = await E.porta.pedir("produtos_colar", { linhas: E.folha.linhas });
+      await atualizar();
+      abrir("resultado", { titulo: "Planilha importada", r });
+    }),
+    "baixar-planilha": (b) => ocupar(b, async () => {
+      const c = (v) => /[;"\n]/.test(String(v ?? "")) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? "").replace(/^([=+@-])/, "'$1"), d = E.d;
+      await baixar(`estoque ${chaveDia(Date.now())}.csv`, "\uFEFF" + [["código", "nome", "tipo", "saldo", "à venda", "custo", "mínimo", "código de barras", "prateleira", "fornecedor", "vendidas em 30 dias"], ...d.ativos.map((p) => [p.sku, p.nome, p.tipo, p.tipo === "kit" ? "" : p.saldo, p.disp, p.custo === null ? "" : String(p.custo).replace(".", ","), p.minimo, p.ean, p.local, p.fornecedor, p.v.d30])].map((l) => l.map(c).join(";")).join("\r\n"), "text/csv;charset=utf-8");
+      avisar("Planilha pronta.");
+    }),
+    "baixar-copia": (b) => ocupar(b, async () => {
+      await baixar(`estoque-copia ${chaveDia(Date.now())}.json`, JSON.stringify(await E.porta.pedir("copia"), null, 1), "application/json");
+      avisar("Cópia pronta.");
+    }),
+    "trocar-codigo": () => abrir("codigo"),
+    "tirar-aparelho": (b) => ocupar(b, async () => {
+      await E.porta.pedir("aparelho_tirar", { id: b.dataset.id });
+      ACOES.ajustes();
+    }),
+    sair: () => ocupar(null, async () => {
+      await E.porta.sair();
+      telaDeEntrada();
+    }),
+    "sair-teste": () => {
+      location.hash = "";
+      iniciar();
+    },
+    recomecar: async () => {
+      if (await perguntar("Recomeçar o teste?", "O que você mudou no modo de teste some, e os dados de exemplo voltam.", "Recomeçar", "risco")) {
+        E.porta.recomecar();
+        E.d = null;
+        E.vistos.clear();
+        E.porta = await criarTeste();
+        fechar();
+        await carregar(true);
+        ir("inicio");
+      }
+    },
+    "camera-produtos": () => lerCodigo((c) => {
+      const p = porCodigo(c);
+      if (p) abrir("produto", { id: p.id });
+      else {
+        E.filtro = { q: c, tipo: "todos" };
+        desenhar();
+        avisar("Nenhum produto com esse código de barras.", "critico");
+      }
+    }),
+    "camera-mov": () => lerCodigo((c) => {
+      const p = porCodigo(c);
+      if (p) {
+        const l = E.mov.linhas.find((x) => x.id === p.id);
+        if (l && E.mov.tipo !== "contagem") l.qtd = Number(l.qtd) + 1;
+        else porNaLista(p.id);
+      } else avisar("Nenhum produto com esse código de barras.", "critico");
+      desenhar();
+    }),
+    // venda simulada
+    simular: () => abrir("venda", {}),
+    vender: (b) => ocupar(b, vendaSimulada),
+    "cancelar-venda": (b) => ocupar(b, async () => {
+      const v = E.folha.venda;
+      await E.porta.cancelar(v);
+      await carregar(true);
+      desenhar();
+      const p = E.d.porId.get(v.produto);
+      E.folha.etapas = etapasDe(v, p, true);
+      E.folha.feito = { texto: "Venda cancelada antes do envio. As unidades voltaram para casa e para os outros sites." };
+      E.folha.venda = v;
+      desenharFolha(true);
+      $('#folha [data-a="cancelar-venda"]')?.remove();
+    })
+  };
+  function etapasDe(v, p, volta) {
+    const alvo = p.anuncios.filter((a) => a.logistica !== "full"), full = v.full;
+    return [
+      { t: volta ? `${NOMES[v.site]} cancelou a venda` : `${NOMES[v.site]} vendeu ${pl(v.qtd, "unidade", "unidades")}`, s: v.titulo, n: "", estado: "feito" },
+      full ? { t: "Em casa não muda", s: "A mercadoria sai do depósito do Mercado Livre.", n: n0(p.mostra), estado: "feito" } : { t: p.tipo === "kit" ? "Kits que dá para montar" : "Em casa", s: p.tipo === "kit" ? "Os componentes baixaram." : null, n: `${n0(volta ? v.depois : v.antes)} → ${n0(p.mostra)}`, estado: "feito" },
+      ...full ? [] : alvo.map((a) => ({ t: `${NOMES[E.d.conta.get(a.conta_id).canal]} mostra`, s: tituloAnuncio(a), n: n0(a.qtd_site), estado: "feito" }))
+    ];
+  }
+  async function vendaSimulada() {
+    const a = E.d.anuncios.find((x) => x.id === $("#v-an").value), qtd = Math.max(1, Number($("#v-qtd").value) || 1), p = E.d.porId.get(a.produto_id), site = E.d.conta.get(a.conta_id).canal, full = a.logistica === "full", v = { site, qtd, titulo: tituloAnuncio(a), antes: p.mostra, produto: p.id, full };
+    const alvo = full ? [] : p.anuncios.filter((x) => x.logistica !== "full"), etapas = [{ t: `${NOMES[site]} vendeu ${pl(qtd, "unidade", "unidades")}`, s: v.titulo, n: "", estado: "feito" }, { t: full ? "Em casa" : p.tipo === "kit" ? "Kits que dá para montar" : "Em casa", n: n0(p.mostra), estado: "agora" }, ...alvo.map((x) => ({ t: `${NOMES[E.d.conta.get(x.conta_id).canal]} mostra`, s: tituloAnuncio(x), n: n0(x.qtd_site), estado: "" }))];
+    Object.assign(v, await E.porta.vender(a, qtd, () => {
+      E.folha.etapas = etapas;
+      desenharFolha(true);
+    }));
+    await carregar(true);
+    const q = E.d.porId.get(p.id);
+    v.depois = q.mostra;
+    desenhar();
+    if (E.folha?.tipo !== "venda") return;
+    E.folha.venda = v;
+    E.folha.etapas = etapasDe(v, q);
+    E.folha.feito = { texto: full ? "Venda do Full aparece nas estatísticas, mas não mexe no que está com você." : alvo.length > 1 ? "Vendeu em um, os outros já mostram a quantidade nova." : "O estoque baixou. Este produto só tem um anúncio." };
+    desenharFolha(true);
+  }
+  async function autorizar(id) {
+    const { url } = await E.porta.pedir("conta_autorizar", { id, tela: location.origin + location.pathname });
+    location.href = url;
+  }
+  var COLUNAS = [["sku", /^(sku|codigo|cod|ref|referencia)$/], ["ean", /(barra|ean|gtin)/], ["nome", /^(nome|produto|descricao|titulo|item)/], ["saldo", /^(saldo|quantidade|qtd|qtde|estoque|em casa)/], ["custo", /^(custo|preco de custo|valor|compra|preco)/], ["minimo", /^min/], ["local", /^(local|prateleira|endereco|posicao)/], ["fornecedor", /^forn/]];
+  function lerPlanilha(texto) {
+    const l = texto.replace(/\r/g, "").split("\n").filter((x) => x.trim());
+    if (l.length < 1) throw falha("Cole as linhas da planilha.");
+    const sep = l[0].includes("	") ? "	" : l[0].includes(";") ? ";" : ",";
+    const partes = l.map((x) => x.split(sep).map((c) => c.trim().replace(/^"(.*)"$/, "$1")));
+    const cab = partes[0].map((c) => {
+      const s = semAcento(c).trim();
+      return COLUNAS.find(([, r]) => r.test(s))?.[0] || null;
+    });
+    if (!cab.includes("nome") && !cab.includes("sku")) throw falha("Não reconheci o cabeçalho. A primeira linha precisa ter pelo menos código ou nome.", { campo: "planilha" });
+    const linhas = partes.slice(1).map((p) => {
+      const o = {};
+      cab.forEach((k, i) => {
+        if (k && p[i] !== void 0 && p[i] !== "" && o[k] === void 0) o[k] = p[i];
+      });
+      if (o.saldo) o.saldo = o.saldo.replace(/\.(?=\d{3}\b)/g, "").replace(/,0+$/, "");
+      return o;
+    }).filter((o) => o.nome || o.sku);
+    if (!linhas.length) throw falha("Só achei o cabeçalho. Copie também as linhas dos produtos.", { campo: "planilha" });
+    return linhas;
+  }
+  var FORMS = {
+    async "salvar-produto"(v) {
+      const kit = E.folha.id ? E.d.porId.get(E.folha.id).tipo === "kit" : E.folha.classe === "kit";
+      const r = await E.porta.pedir("produto_salvar", { ...v, id: E.folha.id, tipo: kit ? "kit" : "simples", ...kit ? { itens: E.folha.itens.map((x) => ({ componente_id: x.id, qtd: x.qtd })) } : {} });
+      const novo = !E.folha.id;
+      fechar();
+      avisar(novo ? r.ligados ? `Cadastrado e ligado a ${pl(r.ligados, "anúncio", "anúncios")}.` : "Produto cadastrado." : "Alterações salvas.");
+      if (novo && E.aba === "movimentar" && r.produto.tipo === "simples") {
+        E.mov.q = "";
+        await carregar(true);
+        porNaLista(r.produto.id);
+      }
+      await atualizar();
+    },
+    async "salvar-contagem"(v) {
+      if (!/^\d+$/.test(v.contado || "")) throw falha("Digite quantas unidades você contou.", { campo: "contado" });
+      const r = await E.porta.pedir("contar", { produto_id: E.folha.id, contado: Number(v.contado), descontar: $('[name="descontar"]') ? !!v.descontar : true });
+      const id = E.folha.id;
+      avisar(r.igual ? "Contagem salva. O número já batia." : `Contagem salva: ${sinal(r.dif)}. Agora são ${n0(r.saldo)}.`);
+      await atualizar();
+      abrir("produto", { id });
+    },
+    async "salvar-conta"(v) {
+      const r = await E.porta.pedir("conta_salvar", { ...v, id: E.folha.id, canal: E.folha.canal });
+      if (r.ligada) {
+        fechar();
+        avisar("Loja salva.");
+        return atualizar();
+      }
+      avisar("Abrindo a página de autorização…");
+      await autorizar(r.id);
+    },
+    async "conferir-colagem"(v) {
+      abrir("colagem", { linhas: lerPlanilha(v.planilha || "") });
+    },
+    async "salvar-ajustes"(v) {
+      await E.porta.pedir("ajustes_salvar", v);
+      E.dias = null;
+      fechar();
+      avisar("Ajustes salvos.");
+      await atualizar();
+    },
+    async "salvar-codigo"(v) {
+      await E.porta.pedir("codigo_trocar", v);
+      fechar();
+      avisar("Código trocado. Os outros aparelhos saíram.");
+    }
+  };
+  async function telaDeEntrada(recado) {
+    E.d = null;
+    let s = null, erro = recado || null;
+    try {
+      s = await E.porta.pedir("situacao");
+    } catch (e) {
+      erro = e.message;
+    }
+    const cria = s?.pode_criar, comecarTeste = () => {
+      $("#so-testar").onclick = () => {
+        location.hash = "teste";
+        iniciar();
+      };
+    };
+    if (s && !s.tem_codigo && !cria) {
+      document.body.innerHTML = h`<main class="entrada-tela"><div><span class="marca">${MARCA}Estoque Central</span><h1>Falta abrir o primeiro acesso</h1><p class="suave">O código da equipe ainda não foi criado, e a porta fica fechada até alguém liberar. Peça ao Claude para abrir e volte aqui em seguida.</p><button class="btn forte" onclick="location.reload()">Já foi aberto</button><button class="btn leve" id="so-testar">Experimentar com dados de exemplo</button></div></main>`.s;
+      return comecarTeste();
+    }
+    document.body.innerHTML = h`<main class="entrada-tela"><div><span class="marca">${MARCA}Estoque Central</span><h1>${cria ? "Crie o código da equipe" : "Entrar"}</h1><p class="suave">${cria ? "Quem tiver este código entra na ferramenta. Escolha um que ninguém adivinhe e guarde bem." : "Digite uma vez neste aparelho. Ele fica lembrado."}</p>${erro && h`<p class="recado pendente faixa">${erro}</p>`}
+    <form id="entrada" class="empilha" novalidate>${campo("nome", "Seu nome", "", { max: 40, exige: true })}${campo("codigo", "Código da equipe", "", { segredo: true, exige: true, dica: cria ? "Pelo menos 8 caracteres." : "" })}<p class="erro-campo" id="erro-entrada" role="alert" hidden></p><button class="btn forte">${cria ? "Criar e entrar" : "Entrar"}</button></form>
+    <button class="btn leve" id="so-testar">Experimentar com dados de exemplo</button></div></main>`.s;
+    $("#entrada").onsubmit = async (e) => {
+      e.preventDefault();
+      const b = $("#entrada button"), v = Object.fromEntries(new FormData(e.target)), x = $("#erro-entrada");
+      b.disabled = true;
+      x.hidden = true;
+      try {
+        await E.porta.entrar(cria ? "primeiro_acesso" : "entrar", v);
+        await abrirSistema();
+      } catch (er) {
+        x.textContent = er.publico ? er.message : "Algo deu errado. Tente de novo.";
+        x.hidden = false;
+        b.disabled = false;
+      }
+    };
+    comecarTeste();
+  }
+  async function abrirSistema() {
+    moldura();
+    $("#tela").innerHTML = '<p class="suave" role="status">Carregando…</p>';
+    try {
+      await carregar(true);
+    } catch (e) {
+      if (!e.calado) $("#tela").innerHTML = String(h`<div class="painel vazio"><h2>Não consegui carregar</h2><p>${e.publico ? e.message : "Algo deu errado."}</p><button class="btn forte" onclick="location.reload()">Tentar de novo</button></div>`);
+      return;
+    }
+    const m = location.hash.match(/^#(autorizada|erro)=(.*)$/);
+    if (m) {
+      let t = m[2];
+      try {
+        t = decodeURIComponent(t);
+      } catch {
+      }
+      ir("canais");
+      avisar(t.slice(0, 300), m[1] === "erro" ? "critico" : "");
+      setTimeout(() => atualizar().catch(() => {
+      }), 4e3);
+    } else ir(location.hash.slice(1));
+  }
+  async function iniciar() {
+    E.d = null;
+    E.vistos.clear();
+    E.mov = novoMov("entrada");
+    if (CFG.so_teste || location.hash === "#teste") {
+      E.porta = await criarTeste();
+      return abrirSistema();
+    }
+    E.porta = criarRemoto(CFG.servidor);
+    return E.porta.tem() ? abrirSistema() : telaDeEntrada();
+  }
+  document.addEventListener("pointerdown", () => {
+    if (Date.now() - RECADO.desde > 700) RECADO.classList.remove("vivo");
+  }, true);
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-a]");
+    if (b && !b.disabled) {
+      const f = ACOES[b.dataset.a];
+      if (f) {
+        e.preventDefault();
+        Promise.resolve(f(b)).catch(mostrarErro);
+      }
+    } else if (e.target.id === "folha") fechar();
+    else if (e.target.closest(".alvo")) balao(e.target);
+    else $(".balao")?.remove();
+  });
+  document.addEventListener("submit", (e) => {
+    const f = e.target.dataset.form;
+    if (!f) return;
+    e.preventDefault();
+    for (const x of $$(".erro-campo", e.target)) if (x.tagName === "SPAN" && x.previousElementSibling?.matches(".entra")) {
+      x.previousElementSibling.removeAttribute("aria-invalid");
+      x.remove();
+    }
+    ocupar(e.submitter || $("footer .forte", e.target), () => FORMS[f](Object.fromEntries(new FormData(e.target))));
+  });
+  document.addEventListener("input", (e) => {
+    const x = e.target, d = E.d;
+    if (x.id === "q-produtos") {
+      E.filtro.q = x.value;
+      $("#quadro").innerHTML = String(quadro(d));
+    } else if (x.id === "q-mov") {
+      E.mov.q = x.value;
+      $("#sug").innerHTML = String(sugestoes(d));
+    } else if (x.id === "q-ligar") $("#sug-ligar").innerHTML = String(sugestoesLigar(d.anuncios.find((a) => a.id === E.folha.id), x.value));
+    else if (x.dataset.mov) {
+      const l = E.mov.linhas.find((l2) => l2.id === x.dataset.id);
+      l[x.dataset.mov] = x.value;
+      const b = $('[data-a="mov-confirmar"]');
+      if (b && E.mov.tipo !== "contagem") b.textContent = `${E.mov.tipo === "entrada" ? "Dar entrada" : "Dar saída"}: ${pl(E.mov.linhas.reduce((s, l2) => s + (Number(l2.qtd) || 0), 0), "unidade", "unidades")}`;
+    } else if (x.dataset.parte) E.folha.itens[Number(x.dataset.parte)].qtd = Number(x.value) || 1;
+    else if (x.id === "mov-motivo") E.mov.motivo = x.value;
+  });
+  document.addEventListener("change", (e) => {
+    const x = e.target;
+    if (x.id === "mov-como") {
+      E.mov.como = x.value;
+      desenhar();
+    } else if (x.id === "mov-descontar") E.mov.descontar = x.checked;
+    else if (x.id === "mais-parte" && x.value) {
+      E.folha.itens.push({ id: x.value, qtd: 1 });
+      $("#partes").innerHTML = String(partesKit());
+    } else if (x.id === "v-an") abrir("venda", { anuncio: x.value, qtd: Number($("#v-qtd").value) || 1 });
+  });
+  document.addEventListener("cancel", (e) => {
+    if (e.target.id === "folha") {
+      e.preventDefault();
+      fechar();
+    }
+  }, true);
+  document.addEventListener("pointerover", (e) => {
+    if (e.pointerType === "mouse") e.target.matches?.(".alvo") ? balao(e.target) : $(".balao")?.remove();
+  });
+  function balao(x) {
+    const c = x.closest("[data-barras]"), i = Number(x.dataset.i), s = E.d.serie[i], r = c.getBoundingClientRect(), a = x.getBoundingClientRect();
+    $(".balao")?.remove();
+    $$(".alvo.vivo").forEach((y) => y.classList.remove("vivo"));
+    x.classList.add("vivo");
+    const total = (s.ml || 0) + (s.shopee || 0) + (s.fora || 0);
+    c.insertAdjacentHTML("beforeend", String(h`<div class="balao"><b>${diaCurto(s.dia)}: ${pl(total, "unidade", "unidades")}</b><br>ML ${s.ml || 0} · Shopee ${s.shopee || 0}${s.fora ? ` · fora ${s.fora}` : ""}</div>`));
+    const b = $(".balao", c), meio = a.left - r.left + a.width / 2, m = b.offsetWidth / 2;
+    b.style.left = `${Math.min(r.width - m, Math.max(m, meio))}px`;
+    b.style.top = "-6px";
+  }
+  window.addEventListener("hashchange", () => {
+    if (E.d && TELAS[location.hash.slice(1)] && location.hash.slice(1) !== E.aba) ir(location.hash.slice(1));
+  });
+  var conferirDeNovo = () => {
+    if (E.d && !E.porta.teste && document.visibilityState === "visible" && Date.now() - E.ultima > 12e3) carregar().then((m) => m && repintar()).catch(() => {
+    });
+  };
+  setInterval(conferirDeNovo, 15e3);
+  document.addEventListener("visibilitychange", conferirDeNovo);
+  var quente = window.claude?.hot;
+  var voltarDe = (v) => {
+    if (TELAS[v?.aba]) location.replace("#" + v.aba);
+    return iniciar().then(() => {
+      if (!v?.mov || !E.d) return;
+      E.mov = { ...v.mov, linhas: v.mov.linhas.filter((l) => E.d.porId.has(l.id)) };
+      E.filtro = v.filtro || E.filtro;
+      desenhar();
+    });
+  };
+  quente?.snapshot?.(() => ({ aba: E.aba, mov: E.mov, filtro: E.filtro }));
+  var comecar = (v) => voltarDe(v).catch((e) => {
+    console.error(e);
+    document.body.innerHTML = String(h`<main class="entrada-tela"><div><h1>Não consegui abrir</h1><p>${e.message}</p></div></main>`);
+  });
+  quente?.ready ? quente.ready(comecar) : comecar(quente?.data);
+})();
+
+</script>
+</body>
+</html>
