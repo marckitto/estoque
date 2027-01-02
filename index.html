@@ -157,7 +157,7 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; width: 20
 .numeros dt { color: var(--tinta-3); font-size: .84375rem; } .numeros dd { margin-top: 3px; font-size: clamp(.9rem, calc(86vw / var(--l, 13)), 1.375rem); font-weight: 750; font-stretch: 106%; letter-spacing: -.028em; white-space: nowrap; } .numeros small { margin-left: 4px; font-size: .8125rem; font-weight: 500; font-stretch: 100%; letter-spacing: 0; color: var(--tinta-3); }
 .pendencias li { border-top: 1px solid var(--linha); } .pendencias button { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; width: 100%; padding: 15px 18px; border: 0; background: none; text-align: left; transition: background .12s; } .pendencias button:hover { background: color-mix(in oklab, var(--tom), transparent 45%); } .pendencias button:focus-visible { outline-offset: -3px; } .pendencias b { display: block; font-size: .96875rem; line-height: 1.28; } .porque { display: block; margin-top: 3px; color: var(--tinta-3); font-size: .875rem; line-height: 1.38; } .faz { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--azul-texto); font-size: .9375rem; font-weight: 650; } .faz .ic { width: 17px; height: 17px; stroke-width: 2.3; transition: translate .15s; } .pendencias button:hover .faz .ic { translate: 3px; }
 .tudo-certo { display: flex; align-items: center; gap: 14px; padding: 18px; } .tudo-certo p { margin-top: 3px; color: var(--tinta-2); font-size: .9375rem; }
-.ranque { padding-bottom: 8px; } .ranque li { border-top: 1px solid var(--linha); } .ranque button, .ranque .um { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 3px 13px; width: 100%; padding: 12px 18px; border: 0; background: none; text-align: left; } .ranque button:hover { background: var(--tom); }
+.ranque { padding-bottom: 8px; } .o3 .um:nth-child(n+6) { display: none; } .ranque li { border-top: 1px solid var(--linha); } .ranque button, .ranque .um { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 3px 13px; width: 100%; padding: 12px 18px; border: 0; background: none; text-align: left; } .ranque button:hover { background: var(--tom); }
 .ranque .foto { grid-row: 1 / 3; } .ranque .nome { font-weight: 600; font-size: .9375rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ranque .vale { font-weight: 700; font-size: .9375rem; text-align: right; } .ranque .vale.critico { color: var(--rubro); } .ranque .vale.pendente { color: var(--ambar); } .ranque .nivel, .ranque .trilho { grid-column: 2 / 4; }
 .trilho { display: block; height: 8px; border-radius: 4px; background: var(--tom); } .trilho i { display: block; height: 100%; border-radius: 4px; background: var(--azul); }
 
@@ -168,7 +168,7 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; width: 20
 .rastro { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; } .rastro span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; border-radius: 8px; background: var(--tom); color: var(--tinta-2); font-size: .8125rem; font-weight: 600; }
 
 /* ---------- produtos ---------- */
-.quadro { background: var(--cartao); border-radius: var(--r); box-shadow: var(--sombra); overflow: hidden; } .titulos { display: none; }
+.sem-loja .item .sites { display: none; } .quadro { background: var(--cartao); border-radius: var(--r); box-shadow: var(--sombra); overflow: hidden; } .titulos { display: none; }
 .item { display: grid; width: 100%; grid-template: "foto quem casa" auto "foto nivel casa" auto "sites sites sites" auto / auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 15px 16px; border: 0; border-top: 1px solid var(--linha); background: none; text-align: left; transition: background .12s; } .item:first-of-type { border-top: 0; } .item:hover { background: color-mix(in oklab, var(--tom), transparent 45%); } .item:focus-visible { outline-offset: -3px; border-radius: var(--r); }
 .item .foto { grid-area: foto; } .item .quem { grid-area: quem; align-self: end; } .item .nome { display: block; font-weight: 650; line-height: 1.25; letter-spacing: -.006em; } .item .sku { display: block; margin-top: 2px; color: var(--tinta-3); font-size: .84375rem; }
 .item .cobre > span:last-child { white-space: nowrap; } .item .cobre { grid-area: nivel; display: grid; grid-template-columns: minmax(36px, 96px) auto; justify-content: start; align-items: center; gap: 9px; margin-top: 4px; color: var(--tinta-3); font-size: .84375rem; }
@@ -237,8 +237,17 @@ main.abrindo { display: grid; place-content: center; justify-items: center; gap:
   main.entrada-tela { grid-template: none / minmax(0, 1.15fr) minmax(420px, 1fr); max-width: none; padding: 0; } .vitrine { display: flex; flex-direction: column; padding: 44px 52px 0; } .vitrine h1 { margin-top: 56px; font-size: 3rem; line-height: 1.04; max-width: 10em; } .vitrine > p { font-size: 1.125rem; margin-top: 16px; } .porta { align-content: center; justify-items: center; border-radius: 0; } .porta > * { width: 100%; max-width: 400px; }
   .mosaico { display: grid; grid-template-columns: repeat(4, 132px); gap: 18px; margin-top: auto; padding-top: 44px; translate: 0 34px; } .mosaico .foto { width: 132px; height: 132px; border-radius: 30px; background: rgb(255 255 255 / .93); } .mosaico .foto:nth-child(even) { translate: 0 -26px; }
 }
+/* sem loja ligada: a coluna das lojas some */
+@media (min-width: 980px) { .sem-loja .titulos, .sem-loja .item { grid-template-columns: 58px minmax(0, 1fr) 220px 120px 90px; } .sem-loja .titulos :nth-child(4) { display: none; } .vazio-lojas .escolher { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* uma linha só na lista de compra, onde cabe */
 @media (min-width: 980px) and (max-width: 1279px), (min-width: 1400px) { .compra br { display: none; } .compra p > span::after { content: " · "; color: var(--tinta-3); font-weight: 400; } }
+/* monitor largo: o conteúdo ocupa a tela toda, e o Início vira três colunas */
+@media (min-width: 1500px) {
+  main { max-width: 1840px; padding-inline: 40px; } .limite { max-width: none; }
+  .tela-inicio { grid-template: auto 1fr auto / repeat(3, minmax(0, 1fr)); } .tela-inicio > .col { display: contents; } .tela-inicio .o1 { grid-area: 1 / 1 / 3 / 3; } .tela-inicio .o2 { grid-area: 1 / 3; } .tela-inicio .o3 { grid-area: 2 / 3 / 4 / 4; } .tela-inicio .o4 { grid-area: 3 / 1; } .tela-inicio .o5 { grid-area: 3 / 2; } .o3 .um:nth-child(n+6) { display: grid; } .tela-inicio:not(:has(.o5)) .o4 { grid-column: 1 / 3; } .barras { height: 224px; }
+  .titulos, .item { grid-template-columns: 58px minmax(0, 1.7fr) 190px 110px minmax(0, 1.5fr) 80px; }
+  .dupla { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } .tela-comprar:not(.limite) { grid-template-columns: minmax(0, 1fr) 420px; } .compra, .titulos.compra-titulos { grid-template-columns: 58px minmax(0, 1fr) 240px minmax(110px, auto); }
+}
 /* janela média: o menu vira uma régua de ícones e as colunas encolhem */
 @media (min-width: 980px) and (max-width: 1279px) {
   .app { grid-template-columns: 104px minmax(0, 1fr); } .lado { gap: 18px; padding: 20px 10px 16px; } .topo { justify-content: center; padding: 0; } .topo .marca { gap: 0; margin: 0; font-size: 0; } .marca svg { width: 42px; height: 42px; }
@@ -1768,7 +1777,7 @@ main.abrindo { display: grid; place-content: center; justify-items: center; gap:
   }
 
   // fonte/tela.js
-  var CFG = { servidor: "https://xswovkooymcarbmhjrhr.supabase.co/functions/v1/estoque", so_teste: false, versao: "2701011947" };
+  var CFG = { servidor: "https://xswovkooymcarbmhjrhr.supabase.co/functions/v1/estoque", so_teste: false, versao: "2701012347" };
   var DIA3 = 864e5;
   var $ = (s, r = document) => r.querySelector(s);
   var $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1885,10 +1894,10 @@ main.abrindo { display: grid; place-content: center; justify-items: center; gap:
   var LETRAS = { ml: "ML", shopee: "Sh" };
   var canal = (k, tam = "") => h`<i class="canal ${k} ${tam}" aria-hidden="true">${LETRAS[k]}</i>`;
   var tile = (cor, icone, tam = "") => h`<span class="tile ${cor} ${tam}" aria-hidden="true">${ic(icone)}</span>`;
-  function nivel(p, d) {
-    const dias = E.dias ?? d.ajustes.dias_compra, alvo = p.media * dias + (p.minimo || 0), f = alvo > 0 ? Math.min(1, Math.max(0, p.mostra) / alvo) : p.mostra > 0 ? 1 : 0;
+  function nivel(p, d, compra) {
+    const dias = E.dias ?? d.ajustes.dias_compra, alvo = compra ? p.media * dias + (p.minimo || 0) : p.media > 0 ? p.media * dias : p.minimo || 0, f = alvo > 0 ? Math.min(1, Math.max(0, p.mostra) / alvo) : p.mostra > 0 ? 1 : 0;
     const cor = p.mostra <= 0 ? "critico nada" : p.estado === "critico" ? "critico" : p.estado === "pendente" || f < 0.45 ? "pendente" : "";
-    return h`<span class="nivel ${cor}" aria-hidden="true"><i style="--n:${p.mostra > 0 ? Math.max(1, Math.round(f * 10)) : 0}"></i></span>`;
+    return h`<span class="nivel ${cor}" aria-hidden="true"><i style="--n:${p.mostra <= 0 ? 0 : f >= 1 ? 10 : Math.min(9, Math.max(1, Math.round(f * 10)))}"></i></span>`;
   }
   var dura = (p, curto) => p.mostra <= 0 ? p.saldo < 0 ? "negativo" : "acabou" : p.dura === null ? curto ? "sem vendas" : "sem vendas no mês" : p.dura > 365 ? curto ? "mais de 1 ano" : "dura mais de 1 ano" : p.dura < 1 ? "acaba hoje" : `dura ${pl(p.dura, "dia", "dias")}`;
   var rotuloCasa = (p) => p.saldo < 0 ? "negativo" : p.estado === "critico" && p.mostra <= 0 ? "acabou" : p.minimo > 0 && p.mostra <= p.minimo ? "no mínimo" : p.tipo === "kit" ? "dá p/ montar" : "em casa";
@@ -1906,7 +1915,7 @@ main.abrindo { display: grid; place-content: center; justify-items: center; gap:
       ${acabaPrimeiro(d)}${lideres(d)}</div></div>`;
   }
   function acabaPrimeiro(d) {
-    const l = d.ativos.filter((p) => p.tipo === "simples" && p.media > 0).sort((a, b) => (a.dura ?? 999) - (b.dura ?? 999)).slice(0, 5);
+    const l = d.ativos.filter((p) => p.tipo === "simples" && p.media > 0).sort((a, b) => (a.dura ?? 999) - (b.dura ?? 999)).slice(0, 8);
     if (l.length < 2) return "";
     return h`<section class="painel o3"><header><h2>O que acaba primeiro</h2></header><div class="ranque">${l.map((p) => h`<button class="um" data-a="abrir-produto" data-id="${p.id}">${figura(p, "p")}<span class="nome">${p.nome}</span><span class="vale ${p.mostra <= 0 || p.dura < 7 ? "critico" : p.dura < 15 ? "pendente" : ""}">${p.mostra <= 0 ? "acabou" : pl(p.dura, "dia", "dias")}</span>${nivel(p, d)}</button>`)}</div></section>`;
   }
@@ -1959,7 +1968,7 @@ main.abrindo { display: grid; place-content: center; justify-items: center; gap:
     return h`<header class="cabeca linha espalha"><h1>Produtos</h1><div class="linha"><button class="btn so" data-a="colar" aria-label="Colar de uma planilha" title="Colar de uma planilha">${ic("planilha")}</button><button class="btn forte" data-a="novo-produto">${ic("mais")}Novo</button></div></header>
     <div class="empilha"><div class="linha"><div class="busca" style="flex:1">${ic("busca")}<input class="entra" id="q-produtos" type="search" placeholder="Nome, código ou prateleira" aria-label="Procurar produto" value="${E.filtro.q}" autocomplete="off"></div>${botaoCamera("camera-produtos")}</div>
     <div class="escolhas" role="group" aria-label="Mostrar">${Object.entries(FILTROS).map(([k, [nome, f]]) => {
-      const n = d.produtos.filter(f).length;
+      const n = k === "semsite" && !d.contas.length ? 0 : d.produtos.filter(f).length;
       return (n > 0 || k === "todos" || k === E.filtro.tipo) && h`<button data-a="filtrar" data-tipo="${k}" aria-pressed="${E.filtro.tipo === k}">${nome}<b>${n}</b></button>`;
     })}</div>
     <div id="quadro">${quadro(d)}</div></div>`;
@@ -1967,7 +1976,7 @@ main.abrindo { display: grid; place-content: center; justify-items: center; gap:
   function quadro(d) {
     const l = achar(d, E.filtro.q, d.produtos.filter(FILTROS[E.filtro.tipo][1]));
     if (!l.length) return h`<div class="painel vazio"><span class="foto">${desenho("caixa")}</span><h2>Nada por aqui</h2><p>${E.filtro.q ? `Nenhum produto com "${E.filtro.q}".` : "Nenhum produto nesta lista."}</p></div>`;
-    return h`<div class="quadro"><div class="titulos" aria-hidden="true"><span>Produto</span><span>Quanto dura</span><span>Em casa</span><span>Nas lojas</span><span>30 dias</span></div>${l.slice(0, 300).map((p) => h`<button class="item ${p.estado} ${p.ativo ? "" : "arquivado"}" data-a="abrir-produto" data-id="${p.id}">${figura(p)}<span class="quem"><span class="nome">${p.nome}</span><span class="sku">${p.sku}${p.local && ` · ${p.local}`}</span></span>
+    return h`<div class="quadro ${d.contas.length ? "" : "sem-loja"}"><div class="titulos" aria-hidden="true"><span>Produto</span><span>Quanto dura</span><span>Em casa</span><span>Nas lojas</span><span>30 dias</span></div>${l.slice(0, 300).map((p) => h`<button class="item ${p.estado} ${p.ativo ? "" : "arquivado"}" data-a="abrir-produto" data-id="${p.id}">${figura(p)}<span class="quem"><span class="nome">${p.nome}</span><span class="sku">${p.sku}${p.local && ` · ${p.local}`}</span></span>
     <span class="cobre">${nivel(p, d)}<span>${dura(p, true)}</span></span><span class="casa"><span data-k="p-${p.id}">${n0(p.mostra)}</span><small>${rotuloCasa(p)}</small></span>
     <span class="sites">${p.anuncios.length ? p.anuncios.map((a) => selo(a)) : h`<span class="selo nada">sem anúncio</span>`}</span><span class="giro">${n0(p.v.d30)}</span></button>`)}</div>${l.length > 300 && h`<p class="fraco" style="padding:12px">Mostrando 300 de ${n0(l.length)}. Use a busca para achar os outros.</p>`}`;
   }
@@ -2043,7 +2052,7 @@ main.abrindo { display: grid; place-content: center; justify-items: center; gap:
       <div class="para-dias" role="group" aria-label="Ter estoque para quantos dias"><span>Ter estoque para quantos dias</span><div>${[15, 30, 45, 60, 90].map((n) => h`<button data-a="dias" data-n="${n}" aria-pressed="${dias === n}" aria-label="${n} dias">${n}</button>`)}</div></div></section>
     ${l.length > 0 && h`<div class="linha quebra o3"><button class="btn forte" style="flex:1" data-a="copiar-compra">${ic("copiar")}Copiar lista</button><button class="btn" style="flex:1" data-a="compra-chegou">${ic("entra")}Dar entrada nela</button></div>`}
     <p class="fraco o4">A conta usa as vendas dos últimos 30 dias, em todos os sites, incluindo o que saiu dentro de kits. Ela não conhece promoção nem data especial: ajuste antes de fechar o pedido.</p></div>
-    ${l.length > 0 && h`<div class="quadro o2"><div class="titulos compra-titulos" aria-hidden="true"><span>Produto</span><span>Quanto tem</span><span>Comprar</span></div>${l.map(({ p, q, cor }) => h`<div class="compra">${figura(p)}<div><h3>${p.nome}</h3><p class="fraco"><span class="${cor}">${p.saldo <= 0 ? "acabou" : `tem ${n0(p.saldo)}`}${p.media > 0 && p.saldo > 0 ? `, ${dura(p)}` : ""}</span><br>${p.media > 0 ? `vende ${n1(p.media)} por dia` : `mínimo ${n0(p.minimo)}`}${p.fornecedor ? ` · ${p.fornecedor}` : ""}</p></div><span class="cobre">${nivel(p, d)}</span><div class="n">${n0(q)} un.<small>${p.custo !== null ? reais0(q * p.custo) : "sem custo"}</small></div></div>`)}</div>`}</div>`;
+    ${l.length > 0 && h`<div class="quadro o2"><div class="titulos compra-titulos" aria-hidden="true"><span>Produto</span><span>Quanto tem</span><span>Comprar</span></div>${l.map(({ p, q, cor }) => h`<div class="compra">${figura(p)}<div><h3>${p.nome}</h3><p class="fraco"><span class="${cor}">${p.saldo <= 0 ? "acabou" : `tem ${n0(p.saldo)}`}${p.media > 0 && p.saldo > 0 ? `, ${dura(p)}` : ""}</span><br>${p.media > 0 ? `vende ${n1(p.media)} por dia` : `mínimo ${n0(p.minimo)}`}${p.fornecedor ? ` · ${p.fornecedor}` : ""}</p></div><span class="cobre">${nivel(p, d, true)}</span><div class="n">${n0(q)} un.<small>${p.custo !== null ? reais0(q * p.custo) : "sem custo"}</small></div></div>`)}</div>`}</div>`;
   }
   var FOLHAS = {
     produto({ id }) {
@@ -2051,7 +2060,7 @@ main.abrindo { display: grid; place-content: center; justify-items: center; gap:
       if (!p) return null;
       const kit = p.tipo === "kit", partes = d.kit_itens.filter((k) => k.kit_id === id), dias = E.dias ?? d.ajustes.dias_compra;
       return { titulo: p.nome, corpo: h`<div class="capa">${figura(p, "g")}<div class="grande"><div class="n"><span data-k="f-${p.id}">${n0(p.mostra)}</span><small>${kit ? "dá para montar com o que há em casa" : "em casa"}</small></div><div class="etiquetas"><span class="etiqueta">${p.sku}</span>${p.local && h`<span class="etiqueta">${ic("local")}${p.local}</span>`}${p.estado === "critico" ? h`<span class="sinal critico">${p.saldo < 0 ? "negativo" : "acabou"}</span>` : p.minimo > 0 && p.mostra <= p.minimo && h`<span class="sinal pendente">no mínimo</span>`}</div></div></div>
-      <div class="cobertura">${nivel(p, d)}<p><b>${dura(p).replace(/^./, (x) => x.toUpperCase())}</b><span>${p.media > 0 ? `vende ${n1(p.media)} por dia` : `cheia cobre ${dias} dias`}</span></p></div>
+      <div class="cobertura">${nivel(p, d)}<p><b>${dura(p).replace(/^./, (x) => x.toUpperCase())}</b><span>${p.media > 0 ? `vende ${n1(p.media)} por dia` : p.minimo > 0 && `mínimo ${n0(p.minimo)}`}</span></p></div>
       ${p.ativo ? h`<div class="acoes">${!kit && h`<button class="btn" data-a="mover-este" data-tipo="entrada" data-id="${id}">${ic("entra")}Entrada</button><button class="btn" data-a="mover-este" data-tipo="saida" data-id="${id}">${ic("sai")}Saída</button><button class="btn" data-a="contar" data-id="${id}">${ic("contar")}Contar</button>`}<button class="btn" data-a="editar" data-id="${id}">${ic("lapis")}Editar</button></div>` : h`<p class="recado">Produto arquivado. <button class="btn curto leve" data-a="desarquivar" data-id="${id}">Trazer de volta</button></p>`}
       ${kit && h`<section class="empilha"><h3>O que vai no kit</h3><div class="sugestoes">${partes.map((k) => {
         const c = d.porId.get(k.componente_id);
