@@ -32,6 +32,10 @@ node montar-funcao.mjs     # junta o servidor
 
 Os testes de banco pedem um Postgres local na porta 5499.
 
+## Letra e ícones
+
+Letra [Archivo](https://github.com/Omnibus-Type/Archivo), licença SIL OFL 1.1 (`fonte/letra/OFL.txt`), só com os sinais que a página usa. Ícones [Lucide](https://lucide.dev), licença ISC (`fonte/licenca-dos-icones.txt`). Os desenhos dos produtos são próprios (`fonte/figuras.js`) e dão lugar à foto do anúncio quando ela existe.
+
 ## Chaves
 
 Nenhuma chave fica neste repositório. As do Mercado Livre e da Shopee são digitadas na ferramenta e guardadas só no banco.

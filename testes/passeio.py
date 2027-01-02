@@ -14,7 +14,7 @@ async def main():
         txt = lambda s: pg.inner_text(s)
         async def num(sel): return int(re.sub(r"\D", "", await pg.inner_text(sel)) or 0)
         await pg.goto(ALVO); await pg.wait_for_selector(".pendencias"); await pg.wait_for_timeout(300)
-        titulo = await txt("h1"); ok("título do início", "precisam de você" in titulo, titulo)
+        titulo = await txt("h1"); ok("título do início", "vendidas em" in titulo and "7 dias" in titulo, titulo); ok("lista o que precisa de você", "Precisa de você" in await txt("main"))
         # venda simulada na Shopee
         await pg.click('[data-a="simular"]'); await pg.wait_for_selector("#v-an"); await foto("venda1")
         antes = await pg.evaluate("document.querySelector('#v-an').selectedOptions[0].textContent"); await pg.click('[data-a="vender"]'); await pg.wait_for_timeout(250); await foto("venda2")
